@@ -15,9 +15,8 @@ const KIND_BY_SECTION = new Map([
 ]);
 
 /**
- * The paths (see `cvTexts`) of the rewritten lines: the headline, a line citing
- * more than one source, and a line that differs from its single source of the
- * same kind.
+ * The paths (see `cvTexts`) of the rewritten lines: every line but a skill,
+ * unless it cites exactly one source, of its own kind, and reads the same.
  */
 export function detectRewritten(
   profile: ProfileContent,
@@ -26,17 +25,17 @@ export function detectRewritten(
   const sources = indexSources(profile);
   return cvTexts(gen)
     .filter(({ path, text, sourceIds }) => {
-      if (path === "headline") return true;
       const [section = ""] = path.split(".");
+      if (section === "skills") return false;
       const kind = KIND_BY_SECTION.get(section);
-      if (kind === undefined) return false;
       const [id, ...others] = new Set(sourceIds);
-      if (others.length > 0) return true;
       const source = id === undefined ? undefined : sources.get(id);
-      return (
+      const unchanged =
+        kind !== undefined &&
+        others.length === 0 &&
         source?.kind === kind &&
-        normalize(text) !== normalize(source.texts.join(" "))
-      );
+        normalize(text) === normalize(source.texts.join(" "));
+      return !unchanged;
     })
     .map(({ path }) => path);
 }

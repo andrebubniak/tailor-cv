@@ -67,10 +67,19 @@ describe("detectRewritten", () => {
     );
   });
 
-  it("does not flag a line whose only source is of another kind", () => {
+  it("flags a line whose only source is a skill", () => {
     expect(
-      isBulletRewritten({ text: "Used React every day", sourceIds: ["k1"] }),
-    ).toBe(false);
+      isBulletRewritten({ text: "Used React every day", sourceIds: ["k3"] }),
+    ).toBe(true);
+  });
+
+  it("flags a bullet whose only source is a job rather than a bullet", () => {
+    expect(
+      isBulletRewritten({
+        text: "Software Developer at Example Corp",
+        sourceIds: ["e1"],
+      }),
+    ).toBe(true);
   });
 
   it("always flags the headline", () => {
