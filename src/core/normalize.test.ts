@@ -197,7 +197,30 @@ describe("extractNumbers", () => {
     }
   });
 
-  it.each(["10 m", "10-m", "10 k", "10 b"])(
+  it.each([
+    ["10\u2011million", "10m"],
+    ["10\u2013million", "10m"],
+    ["10\u2011M", "10m"],
+    ["10\u00a0million", "10m"],
+    ["10 k", "10k"],
+    ["10-k", "10k"],
+    ["10 trillion", "10t"],
+    ["10 Trillions", "10t"],
+    ["10-trillion", "10t"],
+    ["10 trilhão", "10t"],
+    ["10 trilhões", "10t"],
+  ])("reads %j as %s users", (text, number) => {
+    expect(extractNumbers(`${text} users`)).toEqual([number]);
+  });
+
+  it.each(["10 M&A deals", "10M&A deals", "10 B&B stays", "10 K&R copies"])(
+    'does not read the letter before "&" in %j as a magnitude',
+    (text) => {
+      expect(extractNumbers(text)).toEqual(["10"]);
+    },
+  );
+
+  it.each(["10 m", "10-m", "10 b"])(
     "needs a capital for a detached letter: %j is not a magnitude",
     (text) => {
       expect(extractNumbers(text)).toEqual(["10"]);

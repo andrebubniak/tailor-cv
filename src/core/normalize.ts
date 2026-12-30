@@ -29,9 +29,10 @@ const ALIASES = new Map([
 
 // A number as written ("1,200"), then an optional magnitude and an optional "%",
 // "x" or "+" ("30 %", "2×", "50+"). A magnitude is a word, which a space or
-// hyphen may detach ("10 million", "10-mil"), or a single letter ("10k", "10 M").
+// hyphen may detach ("10 million", "10-mil"), or a single letter ("10k", "10 M")
+// that no "&" follows ("10 M&A deals").
 const NUMBER =
-  /(\d+(?:[.,]\d+)*)(?:(?:[\s-]?(millions?|billions?|thousands?|milh(?:[ãa]o|[õo]es)|bilh(?:[ãa]o|[õo]es)|mil|mi|mm|mn|bn)|([\s-]?)([kmb]))(?![\p{L}\d]))?(\s?%|[x×](?![\p{L}\d])|\+(?![\d+]))?/giu;
+  /(\d+(?:[.,]\d+)*)(?:[\s\p{Pd}]?(millions?|billions?|trillions?|thousands?|milh(?:[ãa]o|[õo]es)|bilh(?:[ãa]o|[õo]es)|trilh(?:[ãa]o|[õo]es)|mil|mi|mm|mn|bn)(?![\p{L}\d])|([\s\p{Pd}]?)([kmb])(?![\p{L}\d&]))?(\s?%|[x×](?![\p{L}\d])|\+(?![\d+]))?/giu;
 const MAGNITUDES = new Map([
   ["k", "k"],
   ["mil", "k"],
@@ -51,6 +52,10 @@ const MAGNITUDES = new Map([
   ["billions", "b"],
   ["bilhao", "b"],
   ["bilhoes", "b"],
+  ["trillion", "t"],
+  ["trillions", "t"],
+  ["trilhao", "t"],
+  ["trilhoes", "t"],
 ]);
 // A whole word of letter, digits and letter (k8s, i18n, a11y) is a name. Not
 // one starting with "x", which is a multiplier ("x10k").
@@ -103,8 +108,8 @@ export function extractNumbers(text: string): string[] {
   return Array.from(matches, (match) => {
     const [, digits = "", word = "", gap = "", letter = "", suffix = ""] =
       match;
-    // A detached lower-case letter is a unit ("10 m" is metres).
-    const detachedUnit = gap !== "" && letter !== letter.toUpperCase();
+    // A detached "m" or "b" is a unit ("10 m" is metres); "k" is always thousands.
+    const detachedUnit = gap !== "" && (letter === "m" || letter === "b");
     const magnitude = detachedUnit ? "" : fold(word || letter);
     return (
       digits +
