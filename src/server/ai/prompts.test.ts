@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { EXTRACTION_REQUEST, EXTRACTION_SYSTEM } from "./prompts";
+import {
+  EXTRACTION_REQUEST,
+  EXTRACTION_SYSTEM,
+  GENERATION_SYSTEM,
+  generationRequest,
+  retryRequest,
+} from "./prompts";
 
 describe("extraction prompt", () => {
   it.each([
@@ -28,5 +34,77 @@ describe("extraction prompt", () => {
         /\b(stack|developer|programming|software|framework|coding)\b/i,
       );
     }
+  });
+});
+
+describe("generation prompt", () => {
+  it.each([
+    ["any profession", /any profession/i],
+    ["only facts from the profile", /only facts from the profile/i],
+    ["every text cites profile ids", /cites? .*profile ids/i],
+    ["only existing ids", /only ids that exist in the profile/i],
+    ["write in the job description's language", /job description's language/i],
+    [
+      "keep proper names exactly",
+      /proper names \(tools, technologies, certifications, products, organisations\) exactly as written/i,
+    ],
+    ["company and location never guessed", /otherwise null[\s\S]*never guess/i],
+    ["skills only from the profile", /exactly as the profile names it/i],
+    [
+      "missing terms stay out of cv and labels",
+      /no term of a "missing" requirement may appear anywhere in "cv" or "labels"/i,
+    ],
+    [
+      "missing requirements list a term",
+      /"missing" requirement[\s\S]*at least one term/i,
+    ],
+    [
+      "job terms only when in the profile",
+      /keyword or requirement term[\s\S]*only if[\s\S]*profile/i,
+    ],
+    [
+      "numbers come from the cited sources",
+      /number[\s\S]*must appear in [\s\S]*sources/i,
+    ],
+    ["same job only", /never cite another experience entry/i],
+    ["same project only", /only pN and pNd among project ids/i],
+    [
+      "evidence on met and partial",
+      /"met" and "partial"[\s\S]*at least one id/i,
+    ],
+    ["no evidence on missing", /"missing" cites none/i],
+    ["each entry once", /each at most once/i],
+    ["labels at most 40 characters", /at most 40 characters/i],
+    [
+      "labels in the job description's language",
+      /labels[\s\S]*job description's language/i,
+    ],
+    ["labels carry no facts", /labels never mention/i],
+    ["month labels may hold their own number", /its own month number/i],
+  ])("says: %s", (_rule, pattern) => {
+    expect(GENERATION_SYSTEM).toMatch(pattern);
+  });
+
+  it("assumes no particular field", () => {
+    expect(GENERATION_SYSTEM).not.toMatch(
+      /\b(stack|developer|programming|software|framework|coding)\b/i,
+    );
+  });
+
+  it("puts the profile and the job description in the request", () => {
+    const request = generationRequest('{ "id": "s1" }', "Nurse wanted");
+    expect(request).toContain('<profile>\n{ "id": "s1" }\n</profile>');
+    expect(request).toContain(
+      "<job_description>\nNurse wanted\n</job_description>",
+    );
+  });
+
+  it("lists every violation in the retry request", () => {
+    const request = retryRequest([
+      { code: "unsourced_number", path: "summary", detail: '"45%" is new' },
+      { code: "uncited_text", path: "headline", detail: "cites nothing" },
+    ]);
+    expect(request).toContain('- unsourced_number at summary: "45%" is new');
+    expect(request).toContain("- uncited_text at headline: cites nothing");
   });
 });
