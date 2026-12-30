@@ -44,5 +44,15 @@
   },
   "chip": {
     "remove": "Remove {item}"
+  },
+  "profiles": {
+    "title": "Profiles",
+    "subtitle": "{count, plural, one {# profile} other {# profiles}}. Each one is a version of your CV.",
+    "newProfile": "New profile",
+    "newProfileHint": "Start from your CV",
+    "skillsLabel": "Skills",
+    "skills": "{count, plural, one {# skill} other {# skills}}",
+    "updated": "updated {time}",
+    "meta": "{skills} · {updated}"
   }
 }
