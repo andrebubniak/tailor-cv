@@ -12,5 +12,36 @@
       "en": "English",
       "pt-BR": "Português (Brasil)"
     }
+  },
+  "status": {
+    "met": "Atendido",
+    "partial": "Parcial",
+    "missing": "Ausente"
+  },
+  "ats": {
+    "badge": "{score} ATS · {label}",
+    "labels": {
+      "strong": "Forte",
+      "good": "Bom",
+      "needsWork": "Precisa melhorar"
+    }
+  },
+  "stepper": {
+    "position": "Etapa {current} de {total} · {label}"
+  },
+  "progress": {
+    "label": "Progresso",
+    "states": {
+      "done": "Concluído",
+      "active": "Em andamento",
+      "pending": "Pendente"
+    }
+  },
+  "dialog": {
+    "cancel": "Cancelar",
+    "confirm": "Confirmar"
+  },
+  "chip": {
+    "remove": "Remover {item}"
   }
 }

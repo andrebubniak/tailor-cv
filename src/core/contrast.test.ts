@@ -31,6 +31,7 @@ const TEXT_PAIRS: [string, string][] = [
     ]),
   ),
   ["on-primary", "primary"],
+  ["on-primary", "danger"],
   ["secondary", "secondary-subtle"],
   ["secondary", "surface"],
   ["success", "success-subtle"],
