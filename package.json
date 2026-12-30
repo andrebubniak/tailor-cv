@@ -12,10 +12,12 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "fixtures": "node tests/fixtures/generate.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "~1.14.0",
+    "@react-pdf/renderer": "~4.9.2",
     "next": "16.4.6",
     "next-intl": "~4.17.5",
     "react": "19.3.0",
@@ -35,6 +37,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "~6.3.1",
+    "docx": "~9.16.2",
     "eslint": "^10.17.0",
     "eslint-config-next": "16.4.6",
     "jsdom": "~31.0.1",
