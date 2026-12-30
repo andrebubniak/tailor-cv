@@ -62,7 +62,7 @@ function contentSchema<Id extends z.ZodType<string | undefined>>(
           id: id(/^p[1-9]\d*$/),
           name: text(120),
           technologies: z.array(text(40)).max(20),
-          description: z.object({ id: id(/^p[1-9]\d*d$/), text: z.string() }),
+          description: z.object({ id: id(/^p[1-9]\d*d$/), text: text(400) }),
         }),
       )
       .max(20),
@@ -101,6 +101,7 @@ export const ProfileFormSchema = z.object({
   pendingFileKey: z.string().optional(),
 });
 
+// A deleted highest id may be reused: saved CVs keep a frozen snapshot of the profile.
 /**
  * Keeps every well-formed, unique id of `items` and gives the other items the
  * next number after the highest one kept.

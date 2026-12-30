@@ -106,6 +106,11 @@ describe("ProfileContentSchema", () => {
     ["company", 120, (c, t) => (c.experience[0]!.company = t)],
     ["bullet", 400, (c, t) => (c.experience[0]!.bullets[0]!.text = t)],
     ["project name", 120, (c, t) => (c.projects[0]!.name = t)],
+    [
+      "project description",
+      400,
+      (c, t) => (c.projects[0]!.description.text = t),
+    ],
     ["technology", 40, (c, t) => (c.projects[0]!.technologies = [t])],
     ["degree", 120, (c, t) => (c.education[0]!.degree = t)],
     ["institution", 120, (c, t) => (c.education[0]!.institution = t)],
