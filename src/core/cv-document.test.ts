@@ -95,6 +95,27 @@ describe("buildCvDocument", () => {
     expect(doc.labels).toEqual(frontendEn.labels);
   });
 
+  it("says whether there is an email or a phone", () => {
+    const has = (email: string, phone: string) => {
+      const profile = structuredClone(jane);
+      Object.assign(profile.contact, { email, phone });
+      return buildCvDocument(profile, frontendEn, []).hasEmailOrPhone;
+    };
+    expect(has("jane@example.com", "")).toBe(true);
+    expect(has("", "+1 555 0100")).toBe(true);
+    expect(has("", "  ")).toBe(false);
+  });
+
+  it("says whether each experience entry has a start date", () => {
+    const profile = structuredClone(jane);
+    at(profile.experience, 1).start = null;
+    const { entries } = section(
+      buildCvDocument(profile, frontendEn, []),
+      "experience",
+    );
+    expect(entries.map(({ hasStart }) => hasStart)).toEqual([true, false]);
+  });
+
   it("orders the sections", () => {
     expect(kinds(doc)).toEqual([
       "summary",

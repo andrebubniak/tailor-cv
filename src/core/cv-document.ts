@@ -13,12 +13,20 @@ export type CvDocument = {
   name: string;
   headline: CvLine;
   contact: string[];
+  // Contact links alone do not say how to reach the person (ATS sections).
+  hasEmailOrPhone: boolean;
   labels: Generation["labels"];
   sections: Array<
     | { kind: "summary"; line: CvLine }
     | {
         kind: "experience";
-        entries: Array<{ title: string; dates: string; bullets: CvLine[] }>;
+        // `dates` cannot say whether the start is known (ATS format).
+        entries: Array<{
+          title: string;
+          dates: string;
+          hasStart: boolean;
+          bullets: CvLine[];
+        }>;
       }
     | {
         kind: "projects";
@@ -118,6 +126,7 @@ export function buildCvDocument(
       return {
         title: join([role, company], " · "),
         dates: join([from, until], " – "),
+        hasStart: start !== null,
         // Numbered before filtering, so the paths stay those of `cvTexts`.
         bullets: bullets
           .map(({ text }, index) =>
@@ -171,6 +180,7 @@ export function buildCvDocument(
         contact.links.portfolio,
       ].map((link) => (link ?? "").replace(/^https?:\/\//i, "")),
     ].filter(filled),
+    hasEmailOrPhone: filled(contact.email) || filled(contact.phone),
     labels,
     sections,
   };
