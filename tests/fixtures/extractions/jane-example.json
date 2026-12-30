@@ -16,7 +16,8 @@
       "role": "Software Developer",
       "company": "Example Corp",
       "start": "2023-03",
-      "end": null,
+      "end": "",
+      "current": true,
       "bullets": [
         "Built reusable React components used across 4 internal apps",
         "Moved data fetching to the server, cutting page load time by 30%",
@@ -28,6 +29,7 @@
       "company": "Sample Labs",
       "start": "2022-01",
       "end": "2023-02",
+      "current": false,
       "bullets": ["Supported internal tools and automated reports"]
     }
   ],

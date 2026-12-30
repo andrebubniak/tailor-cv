@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
   ensureIds,
   ProfileContentInputSchema,
   ProfileContentSchema,
+  ProfileDraftContentSchema,
   ProfileFormSchema,
+  type ProfileDraftContent,
   YearMonthSchema,
   type ProfileContent,
   type ProfileContentInput,
@@ -176,6 +178,45 @@ describe("ProfileContentSchema", () => {
     expect(accepts((c) => (c.summary.id = "s2"))).toBe(false);
     expect(accepts((c) => (c.skills[0]!.id = "e1"))).toBe(false);
     expect(accepts((c) => Reflect.deleteProperty(c.summary, "id"))).toBe(false);
+  });
+});
+
+describe("ProfileDraftContentSchema", () => {
+  const lenient = () => {
+    const content = jane();
+    content.contact.email = "";
+    content.contact.links.github = "not a link";
+    content.summary.text = "x".repeat(1300);
+    content.experience[0]!.start = "Mar 2023";
+    content.experience[0]!.end = "";
+    content.education[0]!.startYear = 23;
+    content.skills = Array.from({ length: 81 }, (_, i) => ({
+      id: `k${i + 1}`,
+      name: "y".repeat(50),
+    }));
+    return content;
+  };
+
+  it("accepts a stored profile", () => {
+    expect(ProfileDraftContentSchema.safeParse(jane()).success).toBe(true);
+  });
+
+  it("accepts the gaps the review form fixes, which a save rejects", () => {
+    expect(ProfileDraftContentSchema.safeParse(lenient()).success).toBe(true);
+    expect(ProfileContentSchema.safeParse(lenient()).success).toBe(false);
+  });
+
+  it("still checks the structure and requires ids", () => {
+    const missingId = lenient();
+    Reflect.deleteProperty(missingId.skills[0]!, "id");
+    expect(ProfileDraftContentSchema.safeParse(missingId).success).toBe(false);
+    const wrongType = lenient() as unknown as { summary: unknown };
+    wrongType.summary = "plain text";
+    expect(ProfileDraftContentSchema.safeParse(wrongType).success).toBe(false);
+  });
+
+  it("has the same TypeScript shape as the stored profile", () => {
+    expectTypeOf<ProfileDraftContent>().toEqualTypeOf<ProfileContent>();
   });
 });
 

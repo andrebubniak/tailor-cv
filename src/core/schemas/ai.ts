@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import type { ProfileContentInput } from "@/core/schemas/profile";
+import {
+  YearMonthSchema,
+  type ProfileContentInput,
+} from "@/core/schemas/profile";
 
 // Output schemas of the two Claude calls (spec §9.2, §9.3). They are passed to
 // zodOutputFormat, so they use only JSON-Schema-expressible Zod (no records,
@@ -30,7 +33,9 @@ export const ProfileDraftSchema = z.object({
       role: z.string(),
       company: z.string(),
       start: z.string().nullable(),
-      end: z.string().nullable(),
+      // "" when the CV gives no end date; `current` says whether it is ongoing.
+      end: z.string(),
+      current: z.boolean(),
       bullets: z.array(z.string()),
     }),
   ),
@@ -53,6 +58,8 @@ export const ProfileDraftSchema = z.object({
 });
 export type ProfileDraft = z.infer<typeof ProfileDraftSchema>;
 
+const isYearMonth = (value: string) => YearMonthSchema.safeParse(value).success;
+
 /** Turns an extraction draft into review-form input; `ensureIds` assigns the ids. */
 export function draftToInput(draft: ProfileDraft): {
   tagline: string;
@@ -73,10 +80,17 @@ export function draftToInput(draft: ProfileDraft): {
         },
       },
       summary: { text: draft.summary },
-      experience: draft.experience.map(({ bullets, ...item }) => ({
-        ...item,
-        bullets: bullets.map((text) => ({ text })),
-      })),
+      experience: draft.experience.map(
+        ({ role, company, start, end, current, bullets }) => ({
+          role,
+          company,
+          start: start !== null && isYearMonth(start) ? start : null,
+          // Ongoing only when the CV says so; an unknown end stays "" and the
+          // review form makes the owner choose (Save rejects "").
+          end: current ? null : isYearMonth(end) ? end : "",
+          bullets: bullets.map((text) => ({ text })),
+        }),
+      ),
       projects: draft.projects.map(({ description, ...item }) => ({
         ...item,
         description: { text: description },

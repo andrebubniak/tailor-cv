@@ -93,6 +93,50 @@ export const ProfileContentInputSchema = contentSchema(() =>
 );
 export type ProfileContentInput = z.infer<typeof ProfileContentInputSchema>;
 
+// An imported draft before review (spec §10.2): the same shape and ids as a
+// stored profile, but only the structure is checked. Claude returns "" for
+// unknown fields, and an over-long or malformed value is fixed in the review
+// form, where Save applies ProfileContentSchema.
+const anyLink = z.string().optional();
+export const ProfileDraftContentSchema = z.object({
+  contact: z.object({
+    fullName: z.string(),
+    email: z.string(),
+    phone: z.string(),
+    links: z.object({ linkedin: anyLink, github: anyLink, portfolio: anyLink }),
+  }),
+  summary: z.object({ id: z.string(), text: z.string() }),
+  experience: z.array(
+    z.object({
+      id: z.string(),
+      role: z.string(),
+      company: z.string(),
+      start: z.string().nullable(),
+      end: z.string().nullable(),
+      bullets: z.array(z.object({ id: z.string(), text: z.string() })),
+    }),
+  ),
+  projects: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      technologies: z.array(z.string()),
+      description: z.object({ id: z.string(), text: z.string() }),
+    }),
+  ),
+  education: z.array(
+    z.object({
+      id: z.string(),
+      degree: z.string(),
+      institution: z.string(),
+      startYear: z.number().nullable(),
+      endYear: z.number().nullable(),
+    }),
+  ),
+  skills: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type ProfileDraftContent = z.infer<typeof ProfileDraftContentSchema>;
+
 export const ProfileFormSchema = z.object({
   profileId: z.uuid().optional(),
   name: requiredText(60),
@@ -126,7 +170,11 @@ function assignIds<T extends { id?: string }>(
   }));
 }
 
-/** Completes the ids of an edited profile. Ids already assigned never change. */
+/**
+ * Completes the ids of an edited profile. Ids already assigned never change.
+ * Checks no field values, so it also completes an imported draft
+ * (ProfileDraftContent has the same TypeScript shape as ProfileContent).
+ */
 export function ensureIds(input: ProfileContentInput): ProfileContent {
   return {
     contact: input.contact,

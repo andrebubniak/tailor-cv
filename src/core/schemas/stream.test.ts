@@ -61,6 +61,21 @@ describe("AnalyzeEventSchema", () => {
     expect(AnalyzeEventSchema.safeParse(event).success).toBe(true);
   });
 
+  it("accepts a result with gaps the review form will flag", () => {
+    const content = ProfileContentSchema.parse(janeJson);
+    content.contact.email = "";
+    content.experience[1]!.end = "";
+    expect(
+      AnalyzeEventSchema.safeParse({
+        type: "result",
+        tagline: "",
+        content,
+        pendingFileKey: "3f1c2b7e-8a4d-4c5e-9f6a-1b2c3d4e5f60.docx",
+        sourceFileName: "cv.docx",
+      }).success,
+    ).toBe(true);
+  });
+
   it("rejects an unknown event type", () => {
     expect(AnalyzeEventSchema.safeParse({ type: "done" }).success).toBe(false);
   });

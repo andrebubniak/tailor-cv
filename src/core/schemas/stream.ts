@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { ERROR_CODES } from "@/core/errors";
 import { GenerationSchema, JobSchema } from "@/core/schemas/ai";
-import { ProfileContentSchema } from "@/core/schemas/profile";
+import { ProfileDraftContentSchema } from "@/core/schemas/profile";
 import {
   AtsResultSchema,
   RequirementsSummarySchema,
@@ -42,7 +42,8 @@ export const AnalyzeEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("result"),
     tagline: z.string(),
-    content: ProfileContentSchema,
+    // Unreviewed: the owner fixes gaps in the review form before Save.
+    content: ProfileDraftContentSchema,
     pendingFileKey: z.string().regex(/^[0-9a-f-]{36}\.(pdf|docx)$/),
     sourceFileName: z.string(),
   }),

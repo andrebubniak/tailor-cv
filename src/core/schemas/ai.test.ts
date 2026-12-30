@@ -6,8 +6,13 @@ import {
   GenerationSchema,
   ProfileDraftSchema,
   type Generation,
+  type ProfileDraft,
 } from "@/core/schemas/ai";
-import { ensureIds, ProfileContentSchema } from "@/core/schemas/profile";
+import {
+  ensureIds,
+  ProfileContentSchema,
+  ProfileDraftContentSchema,
+} from "@/core/schemas/profile";
 
 import janeJson from "../../../tests/fixtures/jane-example.profile.json";
 import extractionJson from "../../../tests/fixtures/extractions/jane-example.json";
@@ -130,6 +135,12 @@ describe("ProfileDraftSchema", () => {
     ]);
   });
 
+  it("asks whether each job is current, right after its end date", () => {
+    expect(
+      Object.keys(ProfileDraftSchema.shape.experience.element.shape),
+    ).toEqual(["role", "company", "start", "end", "current", "bullets"]);
+  });
+
   it("builds a Claude output format", () => {
     const format = zodOutputFormat(ProfileDraftSchema);
     expect(format.type).toBe("json_schema");
@@ -162,6 +173,39 @@ describe("draftToInput", () => {
     expect(content.experience[1]!.start).toBeNull();
     expect(content.education[0]!.startYear).toBeNull();
     expect(ProfileContentSchema.safeParse(content).success).toBe(true);
+  });
+
+  const job = (change: Partial<ProfileDraft["experience"][number]>) => {
+    const input = draft();
+    Object.assign(input.experience[0]!, change);
+    return draftToInput(input).content.experience[0]!;
+  };
+
+  it("marks a job ongoing only when the CV says it is current", () => {
+    expect(job({ end: "", current: true }).end).toBeNull();
+    expect(job({ end: "2024-05", current: true }).end).toBeNull();
+    expect(job({ end: "2024-05", current: false }).end).toBe("2024-05");
+  });
+
+  it("leaves an unknown end empty for the owner to fill in", () => {
+    expect(job({ end: "", current: false }).end).toBe("");
+    expect(job({ end: "Feb 2023", current: false }).end).toBe("");
+  });
+
+  it("turns a start date that is not YYYY-MM into null", () => {
+    expect(job({ start: "Mar 2023" }).start).toBeNull();
+    expect(job({ start: "2023-13" }).start).toBeNull();
+    expect(job({ start: "2023-03" }).start).toBe("2023-03");
+  });
+
+  it("keeps an imported draft with gaps editable instead of rejecting it", () => {
+    const input = draft();
+    input.contact.email = "";
+    input.summary = "x".repeat(1300);
+    input.experience[1]!.end = "";
+    const content = ensureIds(draftToInput(input).content);
+    expect(ProfileDraftContentSchema.safeParse(content).success).toBe(true);
+    expect(ProfileContentSchema.safeParse(content).success).toBe(false);
   });
 
   it("drops empty links", () => {
