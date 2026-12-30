@@ -43,6 +43,7 @@ Use only ids that exist in the profile.
 
 Language:
 - Write every text, note and label in the job description's language. Translate profile facts when needed.
+- A translated fact never uses a keyword or requirement term that the profile does not contain in that same wording. For such a term, keep the profile's own wording, or leave it out.
 - Keep proper names (tools, technologies, certifications, products, organisations) exactly as written.
 
 "job":
@@ -69,7 +70,7 @@ Language:
 - "skills": chosen and ordered from the profile's skills, each written exactly as the profile names it. Never add a skill that is not in the profile.
 - Numbers: every number in a text (counts, percentages, amounts, durations, years) must appear in one of the sources that text cites. An experience id gives the years of its dates, not the months. Never compute a new number, such as a total of years.
 - Missing requirements belong in "requirements" only: no term of a "missing" requirement may appear anywhere in "cv" or "labels", not even to say it is missing or being learned.
-- A keyword or requirement term, whatever its status, may appear in "cv" or "labels" only if the same term appears in one item of the profile. Otherwise leave it out.
+- A keyword or requirement term, whatever its status, may appear in "cv" or "labels" only if the same term appears within one single text of the profile (a role, an employer, a bullet, a skill, a project name or description, a degree, an institution, the summary). A match never spans two of these texts. Otherwise leave the term out.
 
 "labels":
 - Plain section headings ("summary", "experience", "projects", "skills", "education"), the word for an ongoing job ("present") and the 12 month names from January to December, all in the job description's language. Short month names are fine.

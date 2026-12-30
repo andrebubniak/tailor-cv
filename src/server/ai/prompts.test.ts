@@ -59,6 +59,14 @@ describe("generation prompt", () => {
       /"missing" requirement[\s\S]*at least one term/i,
     ],
     [
+      "translation never brings in a job term",
+      /a translated fact never uses a keyword or requirement term that the profile does not contain in that same wording[\s\S]*keep the profile.s own wording[\s\S]*or leave it out/i,
+    ],
+    [
+      "job terms match within one profile text",
+      /one single text of the profile \(a role, an employer, a bullet, a skill, a project name or description, a degree, an institution, the summary\)[\s\S]*never spans? two/i,
+    ],
+    [
       "job terms only when in the profile",
       /keyword or requirement term[\s\S]*only if[\s\S]*profile/i,
     ],
