@@ -126,10 +126,19 @@ describe("numberKey", () => {
     ["1,200", "1200"],
     ["1.200", "1200"],
     ["1200", "1200"],
-    ["1.5x", "15x"],
-    ["1,5x", "15x"],
+    ["1,234,567", "1234567"],
+    ["1.200,5", "1200.5"],
+    ["1.5x", "1.5x"],
+    ["1,5x", "1.5x"],
+    ["15x", "15x"],
+    ["2,50", "2.50"],
     ["30%", "30%"],
   ])("reduces %s to %s", (number, key) => {
     expect(numberKey(number)).toBe(key);
+  });
+
+  it("keeps decimals apart from whole numbers", () => {
+    expect(numberKey("1.5x")).not.toBe(numberKey("15x"));
+    expect(numberKey("1.5")).not.toBe(numberKey("15"));
   });
 });

@@ -67,7 +67,10 @@ export function extractNumbers(text: string): string[] {
   );
 }
 
-/** Compares numbers by value across locales: "1.5x" and "1,5x" share a key. */
+/**
+ * Compares numbers by value across locales: "1.5x" and "1,5x" share a key. A "," or "."
+ * before exactly three digits separates thousands; any other one is a decimal mark.
+ */
 export function numberKey(n: string): string {
-  return n.replace(/[.,]/gu, "");
+  return n.replace(/[.,](?=\d{3}(?!\d))/gu, "").replace(/,/gu, ".");
 }
