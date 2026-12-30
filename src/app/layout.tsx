@@ -22,7 +22,7 @@ const libreBaskerville = Libre_Baskerville({
 });
 
 export const metadata: Metadata = {
-  title: "TailorCV",
+  title: { default: "TailorCV", template: "%s · TailorCV" },
 };
 
 export default async function RootLayout({

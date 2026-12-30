@@ -28,7 +28,7 @@ export function ProfilesOverview({
       </div>
       <ul
         aria-label={t("title")}
-        className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4"
+        className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-5"
       >
         <NewProfileCard />
         {profiles.map((profile) => (

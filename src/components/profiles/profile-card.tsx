@@ -45,7 +45,8 @@ export function ProfileCard({
                 <li
                   key={`${index}-${name}`}
                   className={cn(
-                    "max-w-full",
+                    // Long one-word skills wrap instead of overflowing a narrow card.
+                    "max-w-full wrap-anywhere",
                     index === 2 ? "hidden md:inline-flex" : "inline-flex",
                   )}
                 >

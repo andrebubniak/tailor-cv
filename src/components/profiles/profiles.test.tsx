@@ -165,6 +165,26 @@ describe("ProfileCard", () => {
     expect(screen.getByText("0 skills · updated 3 hours ago")).toBeVisible();
   });
 
+  it.each(["Electrocardiography", "Eletrocardiograma"])(
+    "lets a long one-word skill (%s) wrap inside the card",
+    (skill) => {
+      renderWithIntl(
+        <ul>
+          <ProfileCard
+            profile={{ ...nursing, skillNames: [skill], skillCount: 1 }}
+            now={NOW}
+          />
+        </ul>,
+      );
+
+      const tag = within(
+        screen.getByRole("list", { name: "Skills" }),
+      ).getByRole("listitem");
+      expect(tag).toHaveTextContent(skill);
+      expect(tag).toHaveClass("wrap-anywhere", "max-w-full");
+    },
+  );
+
   it("translates counts and relative time in pt-BR", () => {
     renderWithIntl(
       <ul>
@@ -228,14 +248,15 @@ describe("ProfilesOverview", () => {
     ).toBeVisible();
   });
 
-  it("is a 2 / 5 column list with the New profile card first, then the profiles in order", () => {
+  it("is a 2 / 3 / 5 column list with the New profile card first, then the profiles in order", () => {
     renderWithIntl(
       <ProfilesOverview profiles={[frontend, nursing]} now={NOW} />,
     );
 
     const grid = screen.getByRole("list", { name: "Profiles" });
     expect(grid.tagName).toBe("UL");
-    expect(grid).toHaveClass("grid-cols-2", "md:grid-cols-5");
+    expect(grid).toHaveClass("grid-cols-2", "md:grid-cols-3", "lg:grid-cols-5");
+    expect(grid).not.toHaveClass("md:grid-cols-5");
 
     const links = within(grid)
       .getAllByRole("link")

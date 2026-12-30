@@ -7,7 +7,7 @@ import { list } from "@/server/db/profiles";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("profiles");
-  return { title: `${t("title")} · TailorCV` };
+  return { title: t("title") };
 }
 
 export default async function ProfilesPage() {
