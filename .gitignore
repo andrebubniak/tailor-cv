@@ -1,0 +1,9 @@
+# Local-only planning docs (spec, plan). Never commit.
+/.private/
+
+# Secrets
+.env
+.env*.local
+
+# Uploaded CVs (local disk only, never served or committed)
+/storage/
