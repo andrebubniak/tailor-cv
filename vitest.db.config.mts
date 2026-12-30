@@ -3,14 +3,13 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";
 
+import { assertTestDatabase } from "./tests/helpers/test-database";
+
 // DB tests run against DATABASE_URL_TEST only. Variables already set (CI) win
 // over .env, because process.loadEnvFile never overrides them.
 if (existsSync(".env")) process.loadEnvFile(".env");
 const testUrl = process.env.DATABASE_URL_TEST;
-if (!testUrl) throw new Error("DATABASE_URL_TEST must be set to run DB tests");
-if (testUrl === process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL_TEST must differ from DATABASE_URL");
-}
+assertTestDatabase(testUrl, process.env.DATABASE_URL);
 
 export default defineConfig({
   resolve: {

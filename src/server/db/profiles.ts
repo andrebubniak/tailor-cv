@@ -31,11 +31,9 @@ export type StoredProfile = {
   updatedAt: Date;
 };
 
-const label = (max: number) => z.string().max(max);
-
 const ProfileWriteSchema = z.object({
-  name: label(60).refine((value) => value.trim() !== "", "Required"),
-  tagline: label(60),
+  name: z.string().trim().min(1).max(60),
+  tagline: z.string().trim().max(60),
   content: ProfileContentSchema,
   sourceFileName: z.string().max(255).optional(),
   sourceFileKey: z.string().max(64).optional(),

@@ -141,6 +141,36 @@ describe("profiles", () => {
     expect((await profiles.get(id))?.content).toEqual(jane());
   });
 
+  it("trims the name and tagline before storing them", async () => {
+    const { id } = await profiles.create({
+      name: "  Frontend  ",
+      tagline: "  React + Next.js ",
+      content: jane(),
+    });
+    expect(await profiles.get(id)).toMatchObject({
+      name: "Frontend",
+      tagline: "React + Next.js",
+    });
+
+    await profiles.update(id, {
+      name: " Ward nurse\n",
+      tagline: "\tMed-surg ",
+      content: jane(),
+    });
+    expect(await profiles.get(id)).toMatchObject({
+      name: "Ward nurse",
+      tagline: "Med-surg",
+    });
+    // 60 characters once trimmed fits the limit.
+    await expect(
+      profiles.create({
+        name: ` ${"x".repeat(60)} `,
+        tagline: "",
+        content: jane(),
+      }),
+    ).resolves.toMatchObject({ id: expect.any(String) });
+  });
+
   it("refuses a blank or over-long name", async () => {
     await expect(
       profiles.create({ name: "  ", tagline: "", content: jane() }),

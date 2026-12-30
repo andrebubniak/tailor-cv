@@ -2,10 +2,12 @@ import "server-only";
 
 import { z } from "zod";
 
+import { AppError } from "@/core/errors";
 import {
   SavedCvSnapshotSchema,
   type SavedCvSnapshot,
 } from "@/core/schemas/snapshot";
+import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db/client";
 import { rethrowNotFound } from "@/server/db/not-found";
 
@@ -76,20 +78,33 @@ export async function get(id: string): Promise<StoredCv | null> {
 export async function create(data: CvWrite): Promise<{ id: string }> {
   const { profileId, jobDescription, snapshot } = CvWriteSchema.parse(data);
   const { job } = snapshot.generation;
-  return db.tailoredCv.create({
-    data: {
-      profileId,
-      profileName: snapshot.profileName,
-      jobTitle: job.title,
-      company: job.company,
-      location: job.location,
-      language: job.language,
-      jobDescription,
-      atsScore: snapshot.ats.total,
-      snapshot,
-    },
-    select: { id: true },
-  });
+  return db.tailoredCv
+    .create({
+      data: {
+        profileId,
+        profileName: snapshot.profileName,
+        jobTitle: job.title,
+        company: job.company,
+        location: job.location,
+        language: job.language,
+        jobDescription,
+        atsScore: snapshot.ats.total,
+        snapshot,
+      },
+      select: { id: true },
+    })
+    .catch(rethrowProfileMissing);
+}
+
+// P2003: the profile was deleted between the caller's check and the insert.
+function rethrowProfileMissing(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2003"
+  ) {
+    throw new AppError("profile_missing");
+  }
+  throw error;
 }
 
 export async function remove(id: string): Promise<void> {

@@ -173,6 +173,17 @@ describe("cvs", () => {
     expect((await cvs.list())[0]?.profileName).toBe("Backend");
   });
 
+  it("reports profile_missing when the profile no longer exists", async () => {
+    await expect(
+      cvs.create({
+        profileId: "00000000-0000-4000-8000-000000000000",
+        jobDescription: JOB_DESCRIPTION,
+        snapshot: snapshot(janeJson, "Backend", backendPt, 78),
+      }),
+    ).rejects.toMatchObject({ name: "AppError", code: "profile_missing" });
+    expect(await cvs.list()).toEqual([]);
+  });
+
   it("removes a CV", async () => {
     const { id } = await cvs.create({
       profileId: null,
