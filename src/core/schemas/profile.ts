@@ -46,7 +46,7 @@ function contentSchema<Id extends z.ZodType<string | undefined>>(
           id: id(/^e[1-9]\d*$/),
           role: text(120),
           company: text(120),
-          start: YearMonthSchema,
+          start: YearMonthSchema.nullable(),
           end: YearMonthSchema.nullable(),
           bullets: z
             .array(
@@ -72,7 +72,7 @@ function contentSchema<Id extends z.ZodType<string | undefined>>(
           id: id(/^d[1-9]\d*$/),
           degree: text(120),
           institution: text(120),
-          startYear: year,
+          startYear: year.nullable(),
           endYear: year.nullable(),
         }),
       )

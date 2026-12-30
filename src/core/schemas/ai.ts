@@ -7,7 +7,8 @@ import type { ProfileContentInput } from "@/core/schemas/profile";
 // transforms, refinements or defaults), and the key order is the spec's order:
 // it drives Claude's output order and the streaming section tracker.
 
-// Call 1 — profile extraction. No ids; unknown text fields are "".
+// Call 1 — profile extraction. No ids; unknown text fields are "", unknown
+// start dates are null (never invented).
 // Bounded like the profile's years (a bare z.int() would put ±2^53 into the
 // schema Claude sees).
 const year = z.int().min(1900).max(2100);
@@ -28,7 +29,7 @@ export const ProfileDraftSchema = z.object({
     z.object({
       role: z.string(),
       company: z.string(),
-      start: z.string(),
+      start: z.string().nullable(),
       end: z.string().nullable(),
       bullets: z.array(z.string()),
     }),
@@ -44,7 +45,7 @@ export const ProfileDraftSchema = z.object({
     z.object({
       degree: z.string(),
       institution: z.string(),
-      startYear: year,
+      startYear: year.nullable(),
       endYear: year.nullable(),
     }),
   ),

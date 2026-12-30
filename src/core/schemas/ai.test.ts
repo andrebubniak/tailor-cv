@@ -106,6 +106,18 @@ describe("ProfileDraftSchema", () => {
     expect(ProfileDraftSchema.safeParse(extractionJson).success).toBe(true);
   });
 
+  it("accepts null start dates and keeps the year bounds", () => {
+    const withNulls = structuredClone(extractionJson) as unknown as {
+      experience: { start: string | null }[];
+      education: { startYear: number | null }[];
+    };
+    withNulls.experience[0]!.start = null;
+    withNulls.education[0]!.startYear = null;
+    expect(ProfileDraftSchema.safeParse(withNulls).success).toBe(true);
+    withNulls.education[0]!.startYear = 1899;
+    expect(ProfileDraftSchema.safeParse(withNulls).success).toBe(false);
+  });
+
   it("keeps the spec's key order", () => {
     expect(Object.keys(ProfileDraftSchema.shape)).toEqual([
       "contact",
@@ -140,6 +152,16 @@ describe("draftToInput", () => {
 
   it("returns the suggested tagline separately", () => {
     expect(draftToInput(draft()).tagline).toBe("React + TypeScript");
+  });
+
+  it("carries missing start dates through as null", () => {
+    const input = draft();
+    input.experience[1]!.start = null;
+    input.education[0]!.startYear = null;
+    const content = ensureIds(draftToInput(input).content);
+    expect(content.experience[1]!.start).toBeNull();
+    expect(content.education[0]!.startYear).toBeNull();
+    expect(ProfileContentSchema.safeParse(content).success).toBe(true);
   });
 
   it("drops empty links", () => {

@@ -156,6 +156,22 @@ describe("ProfileContentSchema", () => {
     }
   });
 
+  it("accepts a missing start date (never invented)", () => {
+    expect(accepts((c) => (c.experience[0]!.start = null))).toBe(true);
+    expect(accepts((c) => (c.education[0]!.startYear = null))).toBe(true);
+    expect(
+      ProfileContentInputSchema.safeParse({
+        ...janeInput(),
+        experience: [{ ...janeInput().experience[0]!, start: null }],
+        education: [{ ...janeInput().education[0]!, startYear: null }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("still rejects a malformed start date", () => {
+    expect(accepts((c) => (c.experience[0]!.start = ""))).toBe(false);
+  });
+
   it("requires ids in the format of their slot", () => {
     expect(accepts((c) => (c.summary.id = "s2"))).toBe(false);
     expect(accepts((c) => (c.skills[0]!.id = "e1"))).toBe(false);
