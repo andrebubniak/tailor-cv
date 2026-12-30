@@ -111,31 +111,35 @@ export function buildCvDocument(
     rewritten: changed.has(path),
   });
 
-  const experience = pick(cv.experience, profile.experience).map(
-    ([{ sourceId, bullets }, { role, company, start, end }]) => {
+  const experience = pick(cv.experience, profile.experience)
+    .map(([{ sourceId, bullets }, { role, company, start, end }]) => {
       const until = end === null ? labels.present : formatCvDate(end, labels);
       const from = start === null ? "" : formatCvDate(start, labels);
       return {
         title: join([role, company], " · "),
         dates: join([from, until], " – "),
-        bullets: bullets.map(({ text }, index) =>
-          line(`experience.${sourceId}.${index}`, text),
-        ),
+        // Numbered before filtering, so the paths stay those of `cvTexts`.
+        bullets: bullets
+          .map(({ text }, index) =>
+            line(`experience.${sourceId}.${index}`, text),
+          )
+          .filter(({ text }) => filled(text)),
       };
-    },
-  );
-  const projects = pick(cv.projects, profile.projects).map(
-    ([{ sourceId, description }, { name, technologies }]) => ({
+    })
+    .filter(({ title, bullets }) => title !== "" || bullets.length > 0);
+  // A project without a description would be a bare title.
+  const projects = pick(cv.projects, profile.projects)
+    .filter(([{ description }]) => filled(description.text))
+    .map(([{ sourceId, description }, { name, technologies }]) => ({
       title: join([name, join(technologies, ", ")], " · "),
       description: line(`projects.${sourceId}`, description.text),
-    }),
-  );
-  const education = pick(cv.education, profile.education).map(
-    ([, { degree, institution, startYear, endYear }]) => {
+    }));
+  const education = pick(cv.education, profile.education)
+    .map(([, { degree, institution, startYear, endYear }]) => {
       const years = join([`${startYear ?? ""}`, `${endYear ?? ""}`], " – ");
       return join([degree, institution, years], " · ");
-    },
-  );
+    })
+    .filter(filled);
   const skills = join(cv.skills, ", ");
 
   // A section with nothing in it is left out, so no heading stands alone.

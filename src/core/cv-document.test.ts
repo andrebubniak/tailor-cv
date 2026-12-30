@@ -251,6 +251,76 @@ describe("buildCvDocument", () => {
     ]);
   });
 
+  it("drops blank bullets and keeps the other paths", () => {
+    const gen = structuredClone(frontendEn);
+    at(at(gen.cv.experience, 0).bullets, 1).text = "  ";
+    const entry = at(
+      section(buildCvDocument(jane, gen, []), "experience").entries,
+      0,
+    );
+    expect(entry.bullets.map(({ path }) => path)).toEqual([
+      "experience.e1.0",
+      "experience.e1.2",
+    ]);
+  });
+
+  it("drops a project with a blank description", () => {
+    const gen = structuredClone(frontendEn);
+    at(gen.cv.projects, 0).description.text = " ";
+    expect(kinds(buildCvDocument(jane, gen, []))).not.toContain("projects");
+  });
+
+  it("drops an experience entry with no title and no bullets", () => {
+    const profile = structuredClone(jane);
+    Object.assign(at(profile.experience, 1), { role: "", company: " " });
+    const gen = structuredClone(frontendEn);
+    at(at(gen.cv.experience, 1).bullets, 0).text = "";
+    const { entries } = section(
+      buildCvDocument(profile, gen, []),
+      "experience",
+    );
+    expect(entries.map(({ title }) => title)).toEqual([
+      "Software Developer · Example Corp",
+    ]);
+  });
+
+  it("keeps an experience entry that has a title or a bullet", () => {
+    const profile = structuredClone(jane);
+    Object.assign(at(profile.experience, 1), { role: "", company: "" });
+    const gen = structuredClone(frontendEn);
+    at(gen.cv.experience, 0).bullets = [];
+    const { entries } = section(
+      buildCvDocument(profile, gen, []),
+      "experience",
+    );
+    expect(entries.map(({ bullets }) => bullets.length)).toEqual([0, 1]);
+  });
+
+  it("drops blank education entries and then the empty section", () => {
+    const profile = structuredClone(jane);
+    Object.assign(at(profile.education, 0), {
+      degree: "",
+      institution: " ",
+      startYear: null,
+      endYear: null,
+    });
+    expect(kinds(buildCvDocument(profile, frontendEn, []))).not.toContain(
+      "education",
+    );
+  });
+
+  it("omits the experience section when no entry is left", () => {
+    const profile = structuredClone(jane);
+    for (const item of profile.experience) {
+      Object.assign(item, { role: "", company: "" });
+    }
+    const gen = structuredClone(frontendEn);
+    for (const item of gen.cv.experience) item.bullets = [];
+    expect(kinds(buildCvDocument(profile, gen, []))).not.toContain(
+      "experience",
+    );
+  });
+
   it("builds a non-tech CV from the nurse profile", () => {
     const result = buildCvDocument(nurse, nurseEn, []);
     expect(kinds(result)).toEqual([
