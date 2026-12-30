@@ -77,6 +77,16 @@ export function labelTexts(gen: Generation): CvTextItem[] {
   ];
 }
 
+const MONTH_LABEL = /^labels\.months\.(\d+)$/u;
+
+/** For the path of month label i: the number keys of month i + 1 ("1", "01"). */
+function monthNumberKeys(path: string): string[] {
+  const match = MONTH_LABEL.exec(path);
+  if (match === null) return [];
+  const month = String(Number(match[1]) + 1);
+  return [month, month.padStart(2, "0")].map(numberKey);
+}
+
 type SourceKind =
   | "summary"
   | "experience"
@@ -182,7 +192,8 @@ export function checkTraceability(
   const cvItems = cvTexts(gen);
   const citedTexts = cvItems.filter(({ path }) => !path.startsWith("skills."));
   // Headings and date words are checked like CV text, with no sources.
-  const texts = [...cvItems, ...labelTexts(gen)];
+  const labels = labelTexts(gen);
+  const texts = [...cvItems, ...labels];
   const { cv, requirements, keywords } = gen;
   const violations: Violation[] = [];
   const add = (code: ViolationCode, path: string, detail: string) =>
@@ -244,7 +255,11 @@ export function checkTraceability(
 
   // 3. Missing stays out. A missing requirement with no terms would skip the check.
   for (const { id, status, terms } of requirements) {
-    if (status === "missing" && !terms.some((term) => term.trim() !== "")) {
+    // A term that normalises to nothing ("—", "()") never matches, not even itself.
+    if (
+      status === "missing" &&
+      !terms.some((term) => containsTerm(term, term))
+    ) {
       add(
         "missing_without_terms",
         `requirements.${id}`,
@@ -293,10 +308,12 @@ export function checkTraceability(
   }
 
   // 5. Numbers are sourced, compared by value ("1,5x" = "1.5x").
-  for (const { path, text, sourceIds } of [...citedTexts, ...labelTexts(gen)]) {
-    const sourced = new Set(
-      sourceIds.flatMap((id) => [...(sources.get(id)?.numbers ?? [])]),
-    );
+  // A month label may carry its own month number ("10月" for October).
+  for (const { path, text, sourceIds } of [...citedTexts, ...labels]) {
+    const sourced = new Set([
+      ...sourceIds.flatMap((id) => [...(sources.get(id)?.numbers ?? [])]),
+      ...monthNumberKeys(path),
+    ]);
     for (const number of extractNumbers(text)) {
       if (!sourced.has(numberKey(number))) {
         add(

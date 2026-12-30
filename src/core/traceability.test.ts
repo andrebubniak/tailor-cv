@@ -198,6 +198,14 @@ describe("rule 3 on a non-tech CV", () => {
     });
   });
 
+  it("flags a missing requirement whose only term is punctuation", () => {
+    const gen = clone();
+    at(gen.requirements, 3).terms = ["—"];
+    expect(checkTraceability(jane, gen).map(codeAndPath)).toEqual([
+      { code: "missing_without_terms", path: "requirements.r4" },
+    ]);
+  });
+
   it("flags a missing requirement with no terms", () => {
     const gen = clone();
     at(gen.requirements, 3).terms = [];
@@ -302,6 +310,24 @@ describe("labels", () => {
     gen.keywords.push({ term: "Storybook", importance: "preferred" });
     gen.labels.projects = "Storybook projects";
     expectViolation(gen, "jd_term_not_in_profile", "labels.projects");
+  });
+
+  it("accepts month labels written with their month number", () => {
+    const gen = clone();
+    gen.labels.months = gen.labels.months.map((_, index) => `${index + 1}月`);
+    expect(checkTraceability(jane, gen)).toEqual([]);
+    gen.labels.months = gen.labels.months.map(
+      (_, index) => `${String(index + 1).padStart(2, "0")}`,
+    );
+    expect(checkTraceability(jane, gen)).toEqual([]);
+  });
+
+  it("flags any other number in a month label", () => {
+    const gen = clone();
+    gen.labels.months[0] = "Jan 2020";
+    expect(checkTraceability(jane, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_number", path: "labels.months.0" },
+    ]);
   });
 
   it("flags any number in a label", () => {
