@@ -52,6 +52,7 @@ describe("containsTerm", () => {
     ["front-end work", "front end"],
     ["GraphQL's schema", "GraphQL"],
     ["GraphQL’s schema", "GraphQL"],
+    ["GRAPHQL'S SCHEMA", "GraphQL"],
     ["React+Redux", "React"],
     ["HTML&CSS", "CSS"],
     ["React·GraphQL", "GraphQL"],
@@ -153,6 +154,62 @@ describe("extractNumbers", () => {
     ["10km, 10ms or 10MB", "10"],
   ])("reads %j as %s", (text, number) => {
     expect(extractNumbers(text)[0]).toBe(number);
+  });
+
+  const key = (text: string) => numberKey(extractNumbers(text)[0] ?? "");
+
+  it.each([
+    [
+      "m",
+      [
+        "10m",
+        "10 M",
+        "10-M",
+        "10 million",
+        "10 millions",
+        "10-million",
+        "10-million-user",
+      ],
+    ],
+    [
+      "m",
+      ["10 mi", "10MM", "10mm", "10mn", "10 Mn", "10 MILLIONS", "10 milhões"],
+    ],
+    [
+      "k",
+      [
+        "10k",
+        "10 K",
+        "10-K",
+        "10 thousand",
+        "10 Thousands",
+        "10-thousand",
+        "10 mil",
+      ],
+    ],
+    ["b", ["10b", "10 B", "10 billion", "10 billions", "10-billion", "10 bn"]],
+  ])("reads every spelling of the %s magnitude", (unit, spellings) => {
+    for (const spelling of spellings) {
+      expect([spelling, key(`${spelling} users`)]).toEqual([
+        spelling,
+        `10${unit}`,
+      ]);
+    }
+  });
+
+  it.each(["10 m", "10-m", "10 k", "10 b"])(
+    "needs a capital for a detached letter: %j is not a magnitude",
+    (text) => {
+      expect(extractNumbers(text)).toEqual(["10"]);
+    },
+  );
+
+  it.each([
+    ["x10k", "10k"],
+    ["x100M", "100m"],
+    ["X10K", "10k"],
+  ])("reads the multiplier in %s", (text, number) => {
+    expect(extractNumbers(text)).toEqual([number]);
   });
 
   it("keeps magnitudes and open-ended counts apart", () => {

@@ -14,7 +14,7 @@ const TERM_SEPARATORS =
   /[\s/|;:()[\]{}&·•\p{Pd}]+|(?<!\d),|,(?!\d)|(?<!\+)\+(?=[\p{L}\p{N}])/u;
 // Removed before folding, because NFKD would turn "Oracle™" into "oracletm".
 const MARKS = /[®™©`]/gu;
-const POSSESSIVE = /(?<=\S)['’]s(?![\p{L}\p{N}])/gu;
+const POSSESSIVE = /(?<=\S)['’]s(?![\p{L}\p{N}])/giu;
 
 const ALIASES = new Map([
   ["react.js", "react"],
@@ -27,25 +27,34 @@ const ALIASES = new Map([
   ["k8s", "kubernetes"],
 ]);
 
-// A number as written ("1,200"), then an optional magnitude ("10k", "10 million",
-// "2 milhões") and an optional "%", "x" or "+" ("30 %", "2×", "50+").
+// A number as written ("1,200"), then an optional magnitude and an optional "%",
+// "x" or "+" ("30 %", "2×", "50+"). A magnitude is a word, which a space or
+// hyphen may detach ("10 million", "10-mil"), or a single letter ("10k", "10 M").
 const NUMBER =
-  /(\d+(?:[.,]\d+)*)((?:\s?(?:million|billion|bn|mil|milh(?:[ãa]o|[õo]es)|bilh(?:[ãa]o|[õo]es))|[kmb])(?![\p{L}\d]))?(\s?%|[x×](?![\p{L}\d])|\+(?![\d+]))?/giu;
+  /(\d+(?:[.,]\d+)*)(?:(?:[\s-]?(millions?|billions?|thousands?|milh(?:[ãa]o|[õo]es)|bilh(?:[ãa]o|[õo]es)|mil|mi|mm|mn|bn)|([\s-]?)([kmb]))(?![\p{L}\d]))?(\s?%|[x×](?![\p{L}\d])|\+(?![\d+]))?/giu;
 const MAGNITUDES = new Map([
   ["k", "k"],
   ["mil", "k"],
+  ["thousand", "k"],
+  ["thousands", "k"],
   ["m", "m"],
+  ["mi", "m"],
+  ["mm", "m"],
+  ["mn", "m"],
   ["million", "m"],
+  ["millions", "m"],
   ["milhao", "m"],
   ["milhoes", "m"],
   ["b", "b"],
   ["bn", "b"],
   ["billion", "b"],
+  ["billions", "b"],
   ["bilhao", "b"],
   ["bilhoes", "b"],
 ]);
-// A whole word of letter, digits and letter (k8s, i18n, a11y) is a name.
-const NUMERONYM = /(?<![\p{L}\d])(\p{L})\d+(\p{L})(?![\p{L}\d])/gu;
+// A whole word of letter, digits and letter (k8s, i18n, a11y) is a name. Not
+// one starting with "x", which is a multiplier ("x10k").
+const NUMERONYM = /(?<![\p{L}\d])(?!x)(\p{L})\d+(\p{L})(?![\p{L}\d])/giu;
 
 function fold(text: string): string {
   return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -91,9 +100,17 @@ export function extractNumbers(text: string): string[] {
     .normalize("NFC")
     .replace(NUMERONYM, "$1$2")
     .matchAll(NUMBER);
-  return Array.from(matches, ([, digits = "", magnitude = "", suffix = ""]) => {
-    const unit = MAGNITUDES.get(fold(magnitude.trim())) ?? "";
-    return digits + unit + suffix.trim().replace(/[X×]/u, "x");
+  return Array.from(matches, (match) => {
+    const [, digits = "", word = "", gap = "", letter = "", suffix = ""] =
+      match;
+    // A detached lower-case letter is a unit ("10 m" is metres).
+    const detachedUnit = gap !== "" && letter !== letter.toUpperCase();
+    const magnitude = detachedUnit ? "" : fold(word || letter);
+    return (
+      digits +
+      (MAGNITUDES.get(magnitude) ?? "") +
+      suffix.trim().replace(/[X×]/u, "x")
+    );
   });
 }
 
