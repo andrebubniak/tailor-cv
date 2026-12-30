@@ -1,4 +1,4 @@
-// Upload validation (spec §8). Pure. A file's name can lie, so the extension,
+// Upload validation. Pure. A file's name can lie, so the extension,
 // the declared MIME type and the first bytes all have to agree.
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;

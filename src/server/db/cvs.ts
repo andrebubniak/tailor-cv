@@ -11,7 +11,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db/client";
 import { rethrowNotFound } from "@/server/db/not-found";
 
-// Saved tailored CVs (spec §7). The list columns (job title, company,
+// Saved tailored CVs. The list columns (job title, company,
 // location, language, ATS score, profile name) are copied from the snapshot,
 // so they can never disagree with it. `snapshot` is Zod-parsed on every read
 // and write.

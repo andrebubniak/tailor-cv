@@ -1,5 +1,6 @@
-// Traceability checker (spec §9.5): the no-fabrication rule, enforced by code.
-// Pure: takes the profile and Claude's generation, returns every violation.
+// Traceability checker: the no-fabrication rule, enforced by code (see README:
+// The no-fabrication rule). Pure: takes the profile and Claude's generation,
+// returns every violation.
 
 import {
   containsTerm,

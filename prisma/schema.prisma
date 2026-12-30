@@ -1,4 +1,4 @@
-// Data model (spec §7). JSON columns are validated with Zod in src/server/db.
+// Data model. JSON columns are validated with Zod in src/server/db.
 
 generator client {
   provider = "prisma-client"

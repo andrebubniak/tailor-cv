@@ -1,4 +1,4 @@
-// Text normalisation and term matching (spec §9.6), shared by the traceability
+// Text normalisation and term matching, shared by the traceability
 // checker, ATS scoring and rewritten detection.
 
 // A leading "." (".NET") or "#" stays; an ellipsis does not.

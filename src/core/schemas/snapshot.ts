@@ -3,7 +3,8 @@ import { z } from "zod";
 import { GenerationSchema } from "@/core/schemas/ai";
 import { ProfileContentSchema } from "@/core/schemas/profile";
 
-// ATS breakdown (spec §11) and the frozen copy stored with a saved CV (spec §7).
+// ATS breakdown (see README: The ATS score) and the frozen copy stored with a
+// saved CV.
 
 export const SectionNameSchema = z.enum([
   "contact",
@@ -55,7 +56,7 @@ export const SavedCvSnapshotSchema = z.object({
   profileName: z.string().min(1).max(60),
   generation: GenerationSchema,
   ats: AtsResultSchema,
-  // Paths of CV texts rewritten for this job (spec §12), e.g. "cv.summary".
+  // Paths of CV texts rewritten for this job, e.g. "cv.summary".
   rewritten: z.array(z.string()),
   requirementsSummary: RequirementsSummarySchema,
 });

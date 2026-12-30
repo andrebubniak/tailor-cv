@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Profile shape and field limits (spec §7).
+// Profile shape and field limits.
 
 const text = (max: number) => z.string().max(max);
 const requiredText = (max: number) =>
@@ -93,7 +93,7 @@ export const ProfileContentInputSchema = contentSchema(() =>
 );
 export type ProfileContentInput = z.infer<typeof ProfileContentInputSchema>;
 
-// An imported draft before review (spec §10.2): the same shape and ids as a
+// An imported draft before review: the same shape and ids as a
 // stored profile, but only the structure is checked. Claude returns "" for
 // unknown fields, and an over-long or malformed value is fixed in the review
 // form, where Save applies ProfileContentSchema.

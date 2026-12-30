@@ -9,7 +9,7 @@ import {
 import { db } from "@/server/db/client";
 import { rethrowNotFound } from "@/server/db/not-found";
 
-// Profiles (spec §7). `content` is Zod-parsed on every read and write, so a
+// Profiles. `content` is Zod-parsed on every read and write, so a
 // malformed row is a loud error, never a silent `any`.
 
 export type ProfileSummary = {

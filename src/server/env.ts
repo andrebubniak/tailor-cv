@@ -4,8 +4,8 @@ import { z } from "zod";
 
 import { AppError } from "@/core/errors";
 
-// Server environment (spec §6). Parsed on first use, not at import, so the
-// app starts without ANTHROPIC_API_KEY and modules load in tests.
+// Server environment (see README: Running locally). Parsed on first use, not at
+// import, so the app starts without ANTHROPIC_API_KEY and modules load in tests.
 
 const EnvSchema = z.object({
   DATABASE_URL: z

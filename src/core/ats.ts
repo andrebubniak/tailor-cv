@@ -1,5 +1,6 @@
-// ATS score (spec §11) of the CV view-model, and the requirement counts. Pure:
-// Claude extracts the keywords and statuses, this code does the arithmetic.
+// ATS score of the CV view-model, and the requirement counts (see README: The
+// ATS score). Pure: Claude extracts the keywords and statuses, this code does
+// the arithmetic.
 
 import { cvPlainText, type CvDocument } from "@/core/cv-document";
 import { containsTerm, sameTerm } from "@/core/normalize";
@@ -66,7 +67,7 @@ function hasContent(section: Section): boolean {
   }
 }
 
-// Listed in the spec's order: the first failed rule is the one shown.
+// Listed in priority order: the first failed rule is the one shown.
 const FORMAT_CHECKS: Record<FormatRule, (doc: CvDocument) => boolean> = {
   // Single column without tables or images: the view-model cannot express
   // anything else.

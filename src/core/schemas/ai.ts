@@ -5,9 +5,9 @@ import {
   type ProfileContentInput,
 } from "@/core/schemas/profile";
 
-// Output schemas of the two Claude calls (spec §9.2, §9.3). They are passed to
+// Output schemas of the two Claude calls. They are passed to
 // zodOutputFormat, so they use only JSON-Schema-expressible Zod (no records,
-// transforms, refinements or defaults), and the key order is the spec's order:
+// transforms, refinements or defaults), and the key order is deliberate:
 // it drives Claude's output order and the streaming section tracker.
 
 // Call 1 — profile extraction. No ids; unknown text fields are "", unknown

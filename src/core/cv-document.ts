@@ -1,7 +1,7 @@
-// The CV view-model (spec §10.6): the one description of the CV that both the
-// preview and the PDF render. Pure. Facts come from the profile only; Claude's
-// generation supplies the written lines, the choice and order of entries, and
-// the headings and date words.
+// The CV view-model (see README: Architecture): the one description of the CV
+// that both the preview and the PDF render. Pure. Facts come from the profile
+// only; Claude's generation supplies the written lines, the choice and order of
+// entries, and the headings and date words.
 
 import type { Generation } from "@/core/schemas/ai";
 import type { ProfileContent } from "@/core/schemas/profile";

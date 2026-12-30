@@ -1,5 +1,5 @@
-// Rewritten-line detection (spec §12): which CV lines differ from the profile,
-// decided by code rather than by Claude.
+// Rewritten-line detection (see README: The no-fabrication rule): which CV
+// lines differ from the profile, decided by code rather than by Claude.
 
 import { normalize } from "@/core/normalize";
 import type { Generation } from "@/core/schemas/ai";

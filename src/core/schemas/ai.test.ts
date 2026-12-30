@@ -102,7 +102,7 @@ describe("GenerationSchema", () => {
     );
   });
 
-  it("keeps the spec's key order", () => {
+  it("keeps the key order", () => {
     expect(Object.keys(GenerationSchema.shape)).toEqual([
       "job",
       "keywords",
@@ -153,7 +153,7 @@ describe("ProfileDraftSchema", () => {
     expect(ProfileDraftSchema.safeParse(withNulls).success).toBe(false);
   });
 
-  it("keeps the spec's key order", () => {
+  it("keeps the key order", () => {
     expect(Object.keys(ProfileDraftSchema.shape)).toEqual([
       "contact",
       "tagline",

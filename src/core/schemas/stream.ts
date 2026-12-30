@@ -8,9 +8,9 @@ import {
   RequirementsSummarySchema,
 } from "@/core/schemas/snapshot";
 
-// NDJSON events of the two streaming routes (spec §9.4). Our own wire format,
-// never sent to Claude. Events carry ids and codes, not text: the browser
-// renders them in the UI language.
+// NDJSON events of the two streaming routes (see README: Architecture). Our own
+// wire format, never sent to Claude. Events carry ids and codes, not text: the
+// browser renders them in the UI language.
 
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
 
