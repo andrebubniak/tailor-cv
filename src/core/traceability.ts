@@ -104,6 +104,8 @@ type Source = {
   numbers: Set<string>;
   /** For an experience or bullet id: the experience id it belongs to. */
   experienceId?: string;
+  /** For a project or description id: the project id it belongs to. */
+  projectId?: string;
 };
 
 function present<T>(value: T | null): value is T {
@@ -116,13 +118,13 @@ function source(
   kind: SourceKind,
   texts: string[],
   numberTexts: string[] = texts,
-  experienceId?: string,
+  owner: Pick<Source, "experienceId" | "projectId"> = {},
 ): Source {
   return {
     kind,
     texts,
     numbers: new Set(numberTexts.flatMap(numberKeys)),
-    ...(experienceId !== undefined && { experienceId }),
+    ...owner,
   };
 }
 
@@ -146,22 +148,24 @@ export function indexSources(profile: ProfileContent): Map<string, Source> {
         "experience",
         [item.role, item.company, ...dates],
         [item.role, item.company, ...years],
-        item.id,
+        { experienceId: item.id },
       ),
     );
     for (const bullet of item.bullets) {
       sources.set(
         bullet.id,
-        source("bullet", [bullet.text], [bullet.text], item.id),
+        source("bullet", [bullet.text], [bullet.text], {
+          experienceId: item.id,
+        }),
       );
     }
   }
   for (const item of profile.projects) {
-    sources.set(item.id, source("project", [item.name, ...item.technologies]));
-    sources.set(
-      item.description.id,
-      source("description", [item.description.text]),
-    );
+    const owner = { projectId: item.id };
+    const names = [item.name, ...item.technologies];
+    sources.set(item.id, source("project", names, names, owner));
+    const { id, text } = item.description;
+    sources.set(id, source("description", [text], [text], owner));
   }
   for (const item of profile.education) {
     const years = [item.startYear, item.endYear].filter(present).map(String);
@@ -232,6 +236,20 @@ export function checkTraceability(
   }
   for (const { sourceId } of cv.projects) {
     checkId(sourceId, `projects.${sourceId}`, "project");
+  }
+  // Likewise, a project's description may cite only that project among
+  // project ids.
+  for (const { sourceId, description } of cv.projects) {
+    for (const id of description.sourceIds) {
+      const owner = sources.get(id)?.projectId;
+      if (owner !== undefined && owner !== sourceId) {
+        add(
+          "cross_entry_citation",
+          `projects.${sourceId}`,
+          `"${id}" belongs to ${owner}, not ${sourceId}`,
+        );
+      }
+    }
   }
   for (const { sourceId } of cv.education) {
     checkId(sourceId, `education.${sourceId}`, "education");

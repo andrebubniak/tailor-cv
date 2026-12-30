@@ -82,6 +82,39 @@ describe("detectRewritten", () => {
     ).toBe(true);
   });
 
+  it("flags a line with no sources", () => {
+    expect(isBulletRewritten({ text: e1b1, sourceIds: [] })).toBe(true);
+  });
+
+  it("compares a project with its description, not its name", () => {
+    const [project] = jane.projects;
+    if (project === undefined) throw new Error("No project");
+    const { text } = project.description;
+    const isRewritten = (sourceIds: string[]) => {
+      const gen = structuredClone(frontendEn);
+      gen.cv.projects = [{ sourceId: "p1", description: { text, sourceIds } }];
+      return detectRewritten(jane, gen).includes("projects.p1");
+    };
+    expect(isRewritten(["p1d"])).toBe(false);
+    expect(isRewritten(["p1"])).toBe(true);
+  });
+
+  it("flags a project that copies another project's description", () => {
+    const text = "Online shop with a product catalogue";
+    const profile = structuredClone(jane);
+    profile.projects.push({
+      id: "p2",
+      name: "Shop",
+      technologies: [],
+      description: { id: "p2d", text },
+    });
+    const gen = structuredClone(frontendEn);
+    gen.cv.projects = [
+      { sourceId: "p1", description: { text, sourceIds: ["p2d"] } },
+    ];
+    expect(detectRewritten(profile, gen)).toContain("projects.p1");
+  });
+
   it("always flags the headline", () => {
     const gen = structuredClone(frontendEn);
     gen.cv.headline = { text: jane.summary.text, sourceIds: ["s1"] };

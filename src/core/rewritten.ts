@@ -16,7 +16,8 @@ const KIND_BY_SECTION = new Map([
 
 /**
  * The paths (see `cvTexts`) of the rewritten lines: every line but a skill,
- * unless it cites exactly one source, of its own kind, and reads the same.
+ * unless it cites exactly one source, of its own kind, and reads the same. A
+ * project's source of its own kind is its own description.
  */
 export function detectRewritten(
   profile: ProfileContent,
@@ -25,7 +26,7 @@ export function detectRewritten(
   const sources = indexSources(profile);
   return cvTexts(gen)
     .filter(({ path, text, sourceIds }) => {
-      const [section = ""] = path.split(".");
+      const [section = "", entryId] = path.split(".");
       if (section === "skills") return false;
       const kind = KIND_BY_SECTION.get(section);
       const [id, ...others] = new Set(sourceIds);
@@ -34,6 +35,7 @@ export function detectRewritten(
         kind !== undefined &&
         others.length === 0 &&
         source?.kind === kind &&
+        (section !== "projects" || id === `${entryId}d`) &&
         normalize(text) === normalize(source.texts.join(" "));
       return !unchanged;
     })

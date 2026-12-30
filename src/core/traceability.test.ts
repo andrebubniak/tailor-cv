@@ -146,6 +146,36 @@ describe("rule 1b: a job's lines cite only that job", () => {
     expectViolation(gen, "cross_entry_citation", "experience.e2.0");
   });
 
+  it.each(["p2", "p2d"])(
+    "flags a project description that cites another project (%s)",
+    (id) => {
+      const profile = structuredClone(jane);
+      profile.projects.push({
+        id: "p2",
+        name: "Shop",
+        technologies: [],
+        description: { id: "p2d", text: "Online shop" },
+      });
+      const gen = clone();
+      at(gen.cv.projects, 0).description.sourceIds.push(id);
+      expect(checkTraceability(profile, gen).map(codeAndPath)).toEqual([
+        { code: "cross_entry_citation", path: "projects.p1" },
+      ]);
+    },
+  );
+
+  it("lets a project cite the summary, skills, jobs and education", () => {
+    const gen = clone();
+    at(gen.cv.projects, 0).description.sourceIds.push(
+      "s1",
+      "k1",
+      "e1",
+      "e1b1",
+      "d1",
+    );
+    expect(checkTraceability(jane, gen)).toEqual([]);
+  });
+
   it("lets a job's lines cite the summary, skills, projects and education", () => {
     const gen = clone();
     at(at(gen.cv.experience, 1).bullets, 0).sourceIds.push(
