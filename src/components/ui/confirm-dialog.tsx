@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
 
 import { Button, type ButtonVariant } from "./button";
 
@@ -11,14 +11,15 @@ type ConfirmDialogProps = {
   description?: string;
   confirmLabel?: string;
   onConfirm: () => void;
-  /** Label of the button that opens the dialog. */
-  triggerLabel: string;
+  /** Content of the button that opens the dialog; may include an icon. */
+  triggerLabel: ReactNode;
   triggerVariant?: ButtonVariant;
+  triggerClassName?: string;
 };
 
 /**
  * Native modal <dialog>: the browser traps focus and Esc closes it. Focus goes
- * back to whatever opened it, however it closes.
+ * back to the trigger, however it closes.
  */
 export function ConfirmDialog({
   title,
@@ -27,38 +28,48 @@ export function ConfirmDialog({
   onConfirm,
   triggerLabel,
   triggerVariant = "danger",
+  triggerClassName,
 }: ConfirmDialogProps) {
   const t = useTranslations("dialog");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const descriptionId = useId();
 
   function open() {
-    openerRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
     dialogRef.current?.showModal();
     // The safe choice gets focus first.
     cancelRef.current?.focus();
   }
 
+  // Not document.activeElement: Safari and Firefox on macOS do not focus a
+  // button on click.
+  function focusTrigger() {
+    if (triggerRef.current?.isConnected) triggerRef.current.focus();
+  }
+
   function close() {
     dialogRef.current?.close();
+    // Right away too, as browsers fire "close" a task later.
+    focusTrigger();
   }
 
   return (
     <>
-      <Button variant={triggerVariant} onClick={open}>
+      <Button
+        ref={triggerRef}
+        variant={triggerVariant}
+        className={triggerClassName}
+        onClick={open}
+      >
         {triggerLabel}
       </Button>
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        onClose={() => openerRef.current?.focus()}
+        onClose={focusTrigger}
         className="bg-surface text-ink backdrop:bg-ink/50 m-auto w-[calc(100%-2rem)] max-w-md rounded-xl p-6"
       >
         <h2 id={titleId} className="text-title-m">

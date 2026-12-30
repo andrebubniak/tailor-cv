@@ -27,7 +27,8 @@
     }
   },
   "stepper": {
-    "position": "Step {current} of {total} · {label}"
+    "position": "Step {current} of {total} · {label}",
+    "completed": "Completed"
   },
   "progress": {
     "label": "Progress",

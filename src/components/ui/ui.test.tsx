@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -186,6 +186,29 @@ describe("Stepper", () => {
     expect(screen.getByText("Step 3 of 3 · Review")).toBeInTheDocument();
   });
 
+  it("tells screen readers which steps are completed", () => {
+    renderWithIntl(<Stepper steps={steps} current={2} />);
+
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent),
+    ).toEqual(["1UploadCompleted", "2AnalyzeCompleted", "3Review"]);
+    expect(screen.getAllByText("Completed")[0]).toHaveClass("sr-only");
+  });
+
+  it.each([
+    [5, "Step 3 of 3 · Review", "Review"],
+    [-1, "Step 1 of 3 · Upload", "Upload"],
+  ])("clamps current=%i into range", (current, text, marked) => {
+    renderWithIntl(<Stepper steps={steps} current={current} />);
+
+    expect(screen.getByText(text)).toBeInTheDocument();
+    const currentItems = screen
+      .getAllByRole("listitem")
+      .filter((item) => item.getAttribute("aria-current") === "step");
+    expect(currentItems).toHaveLength(1);
+    expect(currentItems[0]).toHaveTextContent(marked);
+  });
+
   it("is translated", () => {
     renderWithIntl(
       <Stepper steps={["Vaga", "Gerando", "Resultado"]} current={0} />,
@@ -193,6 +216,15 @@ describe("Stepper", () => {
     );
 
     expect(screen.getByText("Etapa 1 de 3 · Vaga")).toBeInTheDocument();
+  });
+
+  it("translates the completed text", () => {
+    renderWithIntl(
+      <Stepper steps={["Vaga", "Gerando", "Resultado"]} current={1} />,
+      "pt-BR",
+    );
+
+    expect(screen.getByText("Concluída")).toHaveClass("sr-only");
   });
 });
 
@@ -233,6 +265,20 @@ describe("ProgressList", () => {
     const bar = screen.getByRole("progressbar", { name: "Progress" });
     expect(bar).toHaveAttribute("aria-valuenow", "40");
     expect(screen.getByText("40%")).toBeInTheDocument();
+  });
+
+  it.each([
+    [140, "100"],
+    [-5, "0"],
+    [33.4, "33"],
+  ])("clamps and rounds %d to %s", (percent, shown) => {
+    renderWithIntl(<ProgressList items={items} percent={percent} />);
+
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      shown,
+    );
+    expect(screen.getByText(`${shown}%`)).toBeInTheDocument();
   });
 
   it("spins only when motion is allowed", () => {
@@ -315,6 +361,40 @@ describe("ConfirmDialog", () => {
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(dialog).not.toHaveAttribute("open");
     expect(trigger).toHaveFocus();
+  });
+
+  it("returns focus to the trigger even if a click did not focus it", () => {
+    renderDialog();
+    const trigger = screen.getByRole("button", { name: "Delete profile" });
+
+    // Safari and Firefox on macOS do not focus a button on click.
+    fireEvent.click(trigger);
+    expect(trigger).not.toHaveFocus();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+
+    expect(trigger).toHaveFocus();
+  });
+
+  it("takes rich trigger content and a trigger class", () => {
+    renderWithIntl(
+      <ConfirmDialog
+        title="Delete “Wound care”?"
+        onConfirm={vi.fn()}
+        triggerClassName="w-full"
+        triggerLabel={
+          <>
+            <svg aria-hidden="true" />
+            Delete profile
+          </>
+        }
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Delete profile" });
+    expect(trigger).toHaveClass("w-full", "bg-danger");
+    expect(trigger.querySelector("svg")).not.toBeNull();
   });
 
   it("styles the trigger as a danger button by default", () => {
