@@ -2,7 +2,7 @@
 // Claude extracts the keywords and statuses, this code does the arithmetic.
 
 import { cvPlainText, type CvDocument } from "@/core/cv-document";
-import { containsTerm } from "@/core/normalize";
+import { containsTerm, sameTerm } from "@/core/normalize";
 import type { Keyword, Requirement } from "@/core/schemas/ai";
 import type {
   AtsLabel,
@@ -97,11 +97,31 @@ function runChecks<K extends string>(
   };
 }
 
+/**
+ * The terms worth scoring: none that can never match (blank, punctuation only),
+ * and each once, with its higher importance.
+ */
+function distinct(keywords: Keyword[]): Keyword[] {
+  const kept: Keyword[] = [];
+  for (const keyword of keywords) {
+    if (!containsTerm(keyword.term, keyword.term)) continue;
+    const index = kept.findIndex(({ term }) => sameTerm(term, keyword.term));
+    const same = kept[index];
+    if (same === undefined) kept.push(keyword);
+    else if (
+      KEYWORD_WEIGHT[keyword.importance] > KEYWORD_WEIGHT[same.importance]
+    ) {
+      kept[index] = keyword;
+    }
+  }
+  return kept;
+}
+
 function scoreKeywords(
   doc: CvDocument,
   keywords: Keyword[],
 ): AtsResult["keywords"] {
-  // Line by line, so a term never matches across two items of the CV.
+  // Line by line, so a term never matches across lines.
   const lines = cvPlainText(doc).split("\n");
   const unmatched = keywords.filter(
     ({ term }) => !lines.some((line) => containsTerm(line, term)),
@@ -127,7 +147,7 @@ export function atsLabel(total: number): AtsLabel {
 }
 
 export function scoreAts(doc: CvDocument, keywords: Keyword[]): AtsResult {
-  const keywordScore = scoreKeywords(doc, keywords);
+  const keywordScore = scoreKeywords(doc, distinct(keywords));
   const sections = runChecks(SECTION_CHECKS, doc);
   const format = runChecks(FORMAT_CHECKS, doc);
   // Whole weights, so that an exact half is not lost to 0.6 × K in floating point.

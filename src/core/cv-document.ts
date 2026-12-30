@@ -113,9 +113,10 @@ export function buildCvDocument(
   const labels = withFallbacks(gen.labels);
   const changed = new Set(rewritten);
   // Paths are those of `cvTexts`, which the rewritten flags use.
+  // One line each: `cvPlainText` is read line by line (ATS keywords).
   const line = (path: string, text: string): CvLine => ({
     path,
-    text,
+    text: text.replace(/\s+/g, " ").trim(),
     rewritten: changed.has(path),
   });
 

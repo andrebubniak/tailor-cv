@@ -153,6 +153,58 @@ describe("scoreAts keywords", () => {
     expect(result.keywords.missing).toEqual(["Type"]);
   });
 
+  it("matches a term that Claude wrapped onto two lines", () => {
+    const gen = structuredClone(nurseEn);
+    gen.cv.summary.text = "Focused on patient\ncare";
+    gen.cv.headline.text = "Nurse";
+    gen.cv.experience = [];
+    gen.cv.skills = [];
+    const doc = buildCvDocument(nurse, gen, []);
+    expect(scoreAts(doc, [required("patient care")]).keywords.missing).toEqual(
+      [],
+    );
+  });
+
+  it.each([
+    ["required first", [required("React"), preferred("React.js")]],
+    ["preferred first", [preferred("React.js"), required("React")]],
+  ])("counts a repeated term once, as required (%s)", (_, repeated) => {
+    const result = scoreAts(goodDoc(), [...repeated, preferred("GraphQL")]);
+    expect(result.keywords).toMatchObject({
+      matched: 1,
+      total: 2,
+      missing: ["GraphQL"],
+    });
+    expect(result.keywords.score).toBeCloseTo((2 / 3) * 100, 5);
+  });
+
+  it("lists a repeated missing term once, among the required ones", () => {
+    const result = scoreAts(goodDoc(), [
+      preferred("k8s"),
+      preferred("AWS"),
+      required("Kubernetes"),
+    ]);
+    expect(result.keywords).toMatchObject({
+      total: 2,
+      missing: ["Kubernetes", "AWS"],
+    });
+  });
+
+  it("ignores blank and punctuation-only terms", () => {
+    const result = scoreAts(goodDoc(), [
+      required(""),
+      required("  "),
+      preferred("—"),
+      required("React"),
+    ]);
+    expect(result.keywords).toEqual({
+      score: 100,
+      matched: 1,
+      total: 1,
+      missing: [],
+    });
+  });
+
   it("does not match a term across two lines of the CV", () => {
     const doc = goodDoc({ headline: line("Patient") });
     doc.contact = ["care@example.com"];

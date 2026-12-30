@@ -285,6 +285,17 @@ describe("buildCvDocument", () => {
     ]);
   });
 
+  it("keeps each written line on one line", () => {
+    const gen = structuredClone(frontendEn);
+    gen.cv.headline.text = " Frontend\r\nDeveloper ";
+    at(at(gen.cv.experience, 0).bullets, 0).text = "Cared for\n\n  patients\t";
+    const result = buildCvDocument(jane, gen, []);
+    expect(result.headline.text).toBe("Frontend Developer");
+    expect(
+      at(at(section(result, "experience").entries, 0).bullets, 0).text,
+    ).toBe("Cared for patients");
+  });
+
   it("drops a project with a blank description", () => {
     const gen = structuredClone(frontendEn);
     at(gen.cv.projects, 0).description.text = " ";
