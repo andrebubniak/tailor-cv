@@ -1,0 +1,40 @@
+// Data model (spec §7). JSON columns are validated with Zod in src/server/db.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Profile {
+  id             String       @id @default(uuid())
+  name           String
+  tagline        String
+  content        Json
+  sourceFileName String?
+  sourceFileKey  String?
+  sourceMimeType String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  cvs            TailoredCv[]
+}
+
+model TailoredCv {
+  id             String   @id @default(uuid())
+  profileId      String?
+  profile        Profile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  profileName    String
+  jobTitle       String
+  company        String?
+  location       String?
+  language       String
+  jobDescription String
+  atsScore       Int
+  snapshot       Json
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+}
