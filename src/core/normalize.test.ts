@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { containsTerm, extractNumbers, normalize, sameTerm } from "./normalize";
+import {
+  containsTerm,
+  extractNumbers,
+  normalize,
+  numberKey,
+  sameTerm,
+} from "./normalize";
 
 describe("normalize", () => {
   it("lower-cases, strips diacritics, collapses whitespace and trims punctuation", () => {
@@ -41,6 +47,11 @@ describe("containsTerm", () => {
     ["React/Node stack", "React"],
     ["Java,Python;Go|Rust", "Python"],
     ["Python—and Go", "Python"],
+    ["GraphQL-powered API", "GraphQL"],
+    ["A React-based app", "React"],
+    ["front-end work", "front end"],
+    ["front end work", "front-end"],
+    ["Non‑breaking React‑based UI", "React"],
     ["Cursos de Programação", "programacao"],
     ["Applied machine learning daily", "Machine Learning"],
   ])("finds the term in %j: %s", (text, term) => {
@@ -107,5 +118,18 @@ describe("extractNumbers", () => {
 
   it("returns an empty list when there are no numbers", () => {
     expect(extractNumbers("no metrics")).toEqual([]);
+  });
+});
+
+describe("numberKey", () => {
+  it.each([
+    ["1,200", "1200"],
+    ["1.200", "1200"],
+    ["1200", "1200"],
+    ["1.5x", "15x"],
+    ["1,5x", "15x"],
+    ["30%", "30%"],
+  ])("reduces %s to %s", (number, key) => {
+    expect(numberKey(number)).toBe(key);
   });
 });

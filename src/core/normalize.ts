@@ -7,9 +7,9 @@ const LEADING_PUNCTUATION = /^(?:\.{2,}|(?!\.[\p{L}\p{N}]|#)\p{P})+/u;
 // the beginning of a run, which keeps long runs linear.
 const TRAILING_PUNCTUATION = /(?<![^\P{P}#%])[^\P{P}#%]+$/u;
 
-// Besides spaces, these separate words when matching terms. A comma between
-// digits ("1,200") is part of the number.
-const TERM_SEPARATORS = /[\s/|;:()[\]{}–—]+|(?<!\d),|,(?!\d)/u;
+// Besides spaces, these (hyphens and dashes included) separate words when
+// matching terms. A comma between digits ("1,200") is part of the number.
+const TERM_SEPARATORS = /[\s/|;:()[\]{}\p{Pd}]+|(?<!\d),|,(?!\d)/u;
 
 const ALIASES = new Map([
   ["react.js", "react"],
@@ -65,4 +65,9 @@ export function extractNumbers(text: string): string[] {
   return matches.map((number) =>
     number.replace(/\s/u, "").replace(/[X×]/u, "x"),
   );
+}
+
+/** Compares numbers by value across locales: "1.5x" and "1,5x" share a key. */
+export function numberKey(n: string): string {
+  return n.replace(/[.,]/gu, "");
 }
