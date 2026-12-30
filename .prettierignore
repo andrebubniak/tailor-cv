@@ -1,0 +1,10 @@
+.private
+.superpowers
+storage
+src/generated
+.next
+playwright-report
+test-results
+coverage
+*.pdf
+*.docx
