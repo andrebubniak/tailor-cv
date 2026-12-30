@@ -50,6 +50,22 @@ describe("containsTerm", () => {
     ["GraphQL-powered API", "GraphQL"],
     ["A React-based app", "React"],
     ["front-end work", "front end"],
+    ["GraphQL's schema", "GraphQL"],
+    ["GraphQL’s schema", "GraphQL"],
+    ["React+Redux", "React"],
+    ["HTML&CSS", "CSS"],
+    ["React·GraphQL", "GraphQL"],
+    ["React•GraphQL", "GraphQL"],
+    ["Java® certified", "Java"],
+    ["Oracle™ databases", "Oracle"],
+    ["Java© code", "Java"],
+    ["the `GraphQL` layer", "GraphQL"],
+    ["#GraphQL", "GraphQL"],
+    ["(#GraphQL)", "GraphQL"],
+    ["R&D team", "R"],
+    ["ReactJS apps", "React"],
+    ["NodeJS services", "Node.js"],
+    ["NodeJS services", "node"],
     ["front end work", "front-end"],
     ["Non‑breaking React‑based UI", "React"],
     ["Cursos de Programação", "programacao"],
@@ -63,6 +79,8 @@ describe("containsTerm", () => {
     ["JavaScript only", "Java"],
     ["Java only", "JavaScript"],
     ["C++ and C#", "C"],
+    ["C++Builder", "C"],
+    ["C#'s runtime", "C"],
     ["Plain C code", "C++"],
     ["Uses Next.js", "JavaScript"],
     ["Learning about machines", "Machine Learning"],
@@ -113,7 +131,35 @@ describe("extractNumbers", () => {
 
   it("ignores digits inside numeronyms such as k8s", () => {
     expect(extractNumbers("k8s, i18n and a11y")).toEqual([]);
-    expect(extractNumbers("S3, x10 and 200k")).toEqual(["3", "10", "200"]);
+    expect(extractNumbers("S3, x10 and 200k")).toEqual(["3", "10", "200k"]);
+  });
+
+  it.each([
+    ["10k users", "10k"],
+    ["10K users", "10k"],
+    ["10M users", "10m"],
+    ["10 million users", "10m"],
+    ["2 milhões de acessos", "2m"],
+    ["1 milhão de acessos", "1m"],
+    ["1,5 Bilhão", "1,5b"],
+    ["3 bilhões", "3b"],
+    ["$2B and", "2b"],
+    ["$2bn and", "2b"],
+    ["2 billion rows", "2b"],
+    ["10 mil usuários", "10k"],
+    ["10k+ users", "10k+"],
+    ["50+ clients", "50+"],
+    ["x10faster", "10"],
+    ["10km, 10ms or 10MB", "10"],
+  ])("reads %j as %s", (text, number) => {
+    expect(extractNumbers(text)[0]).toBe(number);
+  });
+
+  it("keeps magnitudes and open-ended counts apart", () => {
+    const keys = ["10", "10k", "10M", "10B", "10+", "200k", "200,000"].map(
+      (text) => numberKey(extractNumbers(text)[0] ?? ""),
+    );
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it("returns an empty list when there are no numbers", () => {

@@ -7,12 +7,19 @@ const LEADING_PUNCTUATION = /^(?:\.{2,}|(?!\.[\p{L}\p{N}]|#)\p{P})+/u;
 // the beginning of a run, which keeps long runs linear.
 const TRAILING_PUNCTUATION = /(?<![^\P{P}#%])[^\P{P}#%]+$/u;
 
-// Besides spaces, these (hyphens and dashes included) separate words when
-// matching terms. A comma between digits ("1,200") is part of the number.
-const TERM_SEPARATORS = /[\s/|;:()[\]{}\p{Pd}]+|(?<!\d),|,(?!\d)/u;
+// Besides spaces, these separate words when matching terms: hyphens, dashes,
+// "&" and bullets among them. A comma between digits ("1,200") is part of the
+// number, and "+" joins words ("React+Redux") unless it is part of "++".
+const TERM_SEPARATORS =
+  /[\s/|;:()[\]{}&·•\p{Pd}]+|(?<!\d),|,(?!\d)|(?<!\+)\+(?=[\p{L}\p{N}])/u;
+// Removed before folding, because NFKD would turn "Oracle™" into "oracletm".
+const MARKS = /[®™©`]/gu;
+const POSSESSIVE = /(?<=\S)['’]s(?![\p{L}\p{N}])/gu;
 
 const ALIASES = new Map([
   ["react.js", "react"],
+  ["reactjs", "react"],
+  ["nodejs", "node.js"],
   ["node", "node.js"],
   ["postgres", "postgresql"],
   ["ts", "typescript"],
@@ -20,10 +27,25 @@ const ALIASES = new Map([
   ["k8s", "kubernetes"],
 ]);
 
-// "1,200", "30%", "30 %", "1.5x", "2×".
-const NUMBER = /\d+(?:[.,]\d+)*(?:\s?%|[x×](?![\p{L}\d]))?/giu;
-// The digits in k8s, i18n or a11y are part of a name, not a number.
-const NUMERONYM = /(?<![\p{L}\d])(\p{L})\d+(?=\p{L})/gu;
+// A number as written ("1,200"), then an optional magnitude ("10k", "10 million",
+// "2 milhões") and an optional "%", "x" or "+" ("30 %", "2×", "50+").
+const NUMBER =
+  /(\d+(?:[.,]\d+)*)((?:\s?(?:million|billion|bn|mil|milh(?:[ãa]o|[õo]es)|bilh(?:[ãa]o|[õo]es))|[kmb])(?![\p{L}\d]))?(\s?%|[x×](?![\p{L}\d])|\+(?![\d+]))?/giu;
+const MAGNITUDES = new Map([
+  ["k", "k"],
+  ["mil", "k"],
+  ["m", "m"],
+  ["million", "m"],
+  ["milhao", "m"],
+  ["milhoes", "m"],
+  ["b", "b"],
+  ["bn", "b"],
+  ["billion", "b"],
+  ["bilhao", "b"],
+  ["bilhoes", "b"],
+]);
+// A whole word of letter, digits and letter (k8s, i18n, a11y) is a name.
+const NUMERONYM = /(?<![\p{L}\d])(\p{L})\d+(\p{L})(?![\p{L}\d])/gu;
 
 function fold(text: string): string {
   return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -40,9 +62,12 @@ function toWords(text: string, separators: RegExp): string[] {
 
 /** Words in canonical spelling, wrapped in spaces so that `includes` matches whole words. */
 function toTermString(text: string): string {
-  const words = toWords(text, TERM_SEPARATORS).map(
-    (word) => ALIASES.get(word) ?? word,
-  );
+  const cleaned = text.replace(MARKS, " ").replace(POSSESSIVE, " ");
+  const words = toWords(cleaned, TERM_SEPARATORS)
+    // "#GraphQL" is a tag for GraphQL; the "#" of "C#" is at the other end.
+    .map((word) => word.replace(/^#+/u, ""))
+    .filter((word) => word !== "")
+    .map((word) => ALIASES.get(word) ?? word);
   return words.length === 0 ? "" : ` ${words.join(" ")} `;
 }
 
@@ -61,10 +86,15 @@ export function sameTerm(a: string, b: string): boolean {
 }
 
 export function extractNumbers(text: string): string[] {
-  const matches = text.replace(NUMERONYM, "$1").match(NUMBER) ?? [];
-  return matches.map((number) =>
-    number.replace(/\s/u, "").replace(/[X×]/u, "x"),
-  );
+  // NFC, not NFKD: NFKD would turn "10²" into "102".
+  const matches = text
+    .normalize("NFC")
+    .replace(NUMERONYM, "$1$2")
+    .matchAll(NUMBER);
+  return Array.from(matches, ([, digits = "", magnitude = "", suffix = ""]) => {
+    const unit = MAGNITUDES.get(fold(magnitude.trim())) ?? "";
+    return digits + unit + suffix.trim().replace(/[X×]/u, "x");
+  });
 }
 
 /**
