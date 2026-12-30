@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "profiles": "Perfis",
+    "newCv": "Novo CV",
+    "myCvs": "Meus CVs"
+  },
+  "common": {
+    "home": "Página inicial do TailorCV",
+    "language": "Idioma",
+    "languageNames": {
+      "en": "English",
+      "pt-BR": "Português (Brasil)"
+    }
+  }
+}
