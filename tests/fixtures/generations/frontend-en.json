@@ -1,0 +1,131 @@
+{
+  "job": {
+    "title": "Frontend Developer",
+    "company": "Acme Labs",
+    "location": "Remote · EU",
+    "language": "en"
+  },
+  "keywords": [
+    { "term": "React", "importance": "required" },
+    { "term": "TypeScript", "importance": "required" },
+    { "term": "Next.js", "importance": "required" },
+    { "term": "App Router", "importance": "required" },
+    { "term": "Jest", "importance": "required" },
+    { "term": "React Testing Library", "importance": "required" },
+    { "term": "GraphQL", "importance": "preferred" },
+    { "term": "AWS", "importance": "preferred" }
+  ],
+  "requirements": [
+    {
+      "id": "r1",
+      "text": "3+ years of professional experience with React and TypeScript",
+      "terms": ["React", "TypeScript"],
+      "status": "met",
+      "evidenceIds": ["s1", "e1", "e1b1"],
+      "note": "3 years of React and TypeScript, current role at Example Corp"
+    },
+    {
+      "id": "r2",
+      "text": "Hands-on experience with the Next.js App Router",
+      "terms": ["Next.js", "App Router"],
+      "status": "partial",
+      "evidenceIds": ["k3"],
+      "note": "Next.js is in your skills; the App Router is not mentioned"
+    },
+    {
+      "id": "r3",
+      "text": "Testing with Jest and React Testing Library",
+      "terms": ["Jest", "React Testing Library"],
+      "status": "partial",
+      "evidenceIds": ["e1b3", "k7"],
+      "note": "Unit tests with Jest at Example Corp; React Testing Library is not mentioned"
+    },
+    {
+      "id": "r4",
+      "text": "GraphQL (nice to have)",
+      "terms": ["GraphQL"],
+      "status": "missing",
+      "evidenceIds": [],
+      "note": "Not in your profile. Kept out of the CV"
+    },
+    {
+      "id": "r5",
+      "text": "AWS (nice to have)",
+      "terms": ["AWS"],
+      "status": "missing",
+      "evidenceIds": [],
+      "note": "Not in your profile. Kept out of the CV"
+    }
+  ],
+  "cv": {
+    "headline": {
+      "text": "Frontend Developer · React, TypeScript and Next.js",
+      "sourceIds": ["s1", "k1", "k2", "k3"]
+    },
+    "summary": {
+      "text": "Frontend developer with 3 years of experience building React and TypeScript apps, working with Next.js and testing with Jest.",
+      "sourceIds": ["s1", "k3", "k7"]
+    },
+    "experience": [
+      {
+        "sourceId": "e1",
+        "bullets": [
+          {
+            "text": "Built reusable React and TypeScript components used across 4 internal apps",
+            "sourceIds": ["e1b1", "k2"]
+          },
+          {
+            "text": "Moved data fetching to the server, cutting page load time by 30%",
+            "sourceIds": ["e1b2"]
+          },
+          {
+            "text": "Wrote unit tests with Jest for core business logic",
+            "sourceIds": ["e1b3"]
+          }
+        ]
+      },
+      {
+        "sourceId": "e2",
+        "bullets": [
+          {
+            "text": "Supported internal tools and automated reports",
+            "sourceIds": ["e2b1"]
+          }
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "sourceId": "p1",
+        "description": {
+          "text": "Course and student management with role-based access, built with React",
+          "sourceIds": ["p1d", "p1"]
+        }
+      }
+    ],
+    "education": [{ "sourceId": "d1" }],
+    "skills": ["React", "TypeScript", "Next.js", "Jest", "Node.js", "Git"]
+  },
+  "labels": {
+    "summary": "Summary",
+    "experience": "Experience",
+    "projects": "Projects",
+    "skills": "Skills",
+    "education": "Education",
+    "present": "Present",
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+Desenvolvedora Backend
+Empresa Exemplo · São Paulo
+
+A Empresa Exemplo cria soluções de gestão para escolas e cursos livres.
+Procuramos uma Desenvolvedora Backend para evoluir as nossas APIs e serviços
+de dados.
+
+Responsabilidades
+- Desenvolver e manter serviços em Node.js
+- Modelar e otimizar bancos de dados PostgreSQL
+- Empacotar e publicar serviços com Docker
+
+Requisitos
+- Experiência com Node.js e PostgreSQL
+- Experiência com Docker
+
+Diferenciais
+- NestJS
+- TypeScript

@@ -1,0 +1,9 @@
+Full-Stack Developer
+
+We are a small product team looking for a Full-Stack Developer who enjoys
+owning features end to end. You will build user interfaces with React and
+TypeScript, write backend services in Node.js and store data in PostgreSQL.
+We care about quality, so you will write tests for the code you ship and
+review the code of your teammates. Experience running services on Kubernetes
+is a plus, but not required. You will work closely with product and design
+and help us decide what to build next.

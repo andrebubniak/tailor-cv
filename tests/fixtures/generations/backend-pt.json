@@ -1,0 +1,128 @@
+{
+  "job": {
+    "title": "Desenvolvedora Backend",
+    "company": "Empresa Exemplo",
+    "location": "São Paulo",
+    "language": "pt-BR"
+  },
+  "keywords": [
+    { "term": "Node.js", "importance": "required" },
+    { "term": "PostgreSQL", "importance": "required" },
+    { "term": "Docker", "importance": "required" },
+    { "term": "NestJS", "importance": "preferred" },
+    { "term": "TypeScript", "importance": "preferred" }
+  ],
+  "requirements": [
+    {
+      "id": "r1",
+      "text": "Experiência com Node.js e PostgreSQL",
+      "terms": ["Node.js", "PostgreSQL"],
+      "status": "met",
+      "evidenceIds": ["p1", "k5", "k6"],
+      "note": "Projeto LMS com NestJS e PostgreSQL; Node.js nas suas competências"
+    },
+    {
+      "id": "r2",
+      "text": "Experiência com Docker",
+      "terms": ["Docker"],
+      "status": "missing",
+      "evidenceIds": [],
+      "note": "Não está no seu perfil. Mantido fora do CV"
+    },
+    {
+      "id": "r3",
+      "text": "NestJS (diferencial)",
+      "terms": ["NestJS"],
+      "status": "met",
+      "evidenceIds": ["p1", "k4"],
+      "note": "Projeto LMS construído com NestJS"
+    },
+    {
+      "id": "r4",
+      "text": "TypeScript (diferencial)",
+      "terms": ["TypeScript"],
+      "status": "met",
+      "evidenceIds": ["s1", "k2"],
+      "note": "3 anos de experiência com TypeScript"
+    }
+  ],
+  "cv": {
+    "headline": {
+      "text": "Desenvolvedora de software · Node.js, NestJS e PostgreSQL",
+      "sourceIds": ["e1", "k5", "k4", "k6"]
+    },
+    "summary": {
+      "text": "Desenvolvedora com 3 anos de experiência criando aplicações em React e TypeScript, com um projeto em NestJS e PostgreSQL.",
+      "sourceIds": ["s1", "p1"]
+    },
+    "experience": [
+      {
+        "sourceId": "e1",
+        "bullets": [
+          {
+            "text": "Levei a busca de dados para o servidor, reduzindo em 30% o tempo de carregamento das páginas",
+            "sourceIds": ["e1b2"]
+          },
+          {
+            "text": "Criei componentes React reutilizáveis usados em 4 aplicações internas",
+            "sourceIds": ["e1b1"]
+          },
+          {
+            "text": "Escrevi testes unitários com Jest para a lógica de negócio principal",
+            "sourceIds": ["e1b3"]
+          }
+        ]
+      },
+      {
+        "sourceId": "e2",
+        "bullets": [
+          {
+            "text": "Dei suporte a ferramentas internas e automatizei relatórios",
+            "sourceIds": ["e2b1"]
+          }
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "sourceId": "p1",
+        "description": {
+          "text": "Gestão de cursos e alunos com controle de acesso por perfil, construída com NestJS e PostgreSQL",
+          "sourceIds": ["p1d", "p1"]
+        }
+      }
+    ],
+    "education": [{ "sourceId": "d1" }],
+    "skills": [
+      "Node.js",
+      "NestJS",
+      "PostgreSQL",
+      "TypeScript",
+      "React",
+      "Jest",
+      "Git"
+    ]
+  },
+  "labels": {
+    "summary": "Resumo",
+    "experience": "Experiência",
+    "projects": "Projetos",
+    "skills": "Competências",
+    "education": "Formação",
+    "present": "Atual",
+    "months": [
+      "jan.",
+      "fev.",
+      "mar.",
+      "abr.",
+      "mai.",
+      "jun.",
+      "jul.",
+      "ago.",
+      "set.",
+      "out.",
+      "nov.",
+      "dez."
+    ]
+  }
+}

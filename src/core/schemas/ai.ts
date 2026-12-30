@@ -1,0 +1,152 @@
+import { z } from "zod";
+
+import type { ProfileContentInput } from "@/core/schemas/profile";
+
+// Output schemas of the two Claude calls (spec §9.2, §9.3). They are passed to
+// zodOutputFormat, so they use only JSON-Schema-expressible Zod (no records,
+// transforms, refinements or defaults), and the key order is the spec's order:
+// it drives Claude's output order and the streaming section tracker.
+
+// Call 1 — profile extraction. No ids; unknown text fields are "".
+// Bounded like the profile's years (a bare z.int() would put ±2^53 into the
+// schema Claude sees).
+const year = z.int().min(1900).max(2100);
+export const ProfileDraftSchema = z.object({
+  contact: z.object({
+    fullName: z.string(),
+    email: z.string(),
+    phone: z.string(),
+    links: z.object({
+      linkedin: z.string(),
+      github: z.string(),
+      portfolio: z.string(),
+    }),
+  }),
+  tagline: z.string(),
+  summary: z.string(),
+  experience: z.array(
+    z.object({
+      role: z.string(),
+      company: z.string(),
+      start: z.string(),
+      end: z.string().nullable(),
+      bullets: z.array(z.string()),
+    }),
+  ),
+  projects: z.array(
+    z.object({
+      name: z.string(),
+      technologies: z.array(z.string()),
+      description: z.string(),
+    }),
+  ),
+  education: z.array(
+    z.object({
+      degree: z.string(),
+      institution: z.string(),
+      startYear: year,
+      endYear: year.nullable(),
+    }),
+  ),
+  skills: z.array(z.string()),
+});
+export type ProfileDraft = z.infer<typeof ProfileDraftSchema>;
+
+/** Turns an extraction draft into review-form input; `ensureIds` assigns the ids. */
+export function draftToInput(draft: ProfileDraft): {
+  tagline: string;
+  content: ProfileContentInput;
+} {
+  const { linkedin, github, portfolio } = draft.contact.links;
+  return {
+    tagline: draft.tagline,
+    content: {
+      contact: {
+        fullName: draft.contact.fullName,
+        email: draft.contact.email,
+        phone: draft.contact.phone,
+        links: {
+          ...(linkedin && { linkedin }),
+          ...(github && { github }),
+          ...(portfolio && { portfolio }),
+        },
+      },
+      summary: { text: draft.summary },
+      experience: draft.experience.map(({ bullets, ...item }) => ({
+        ...item,
+        bullets: bullets.map((text) => ({ text })),
+      })),
+      projects: draft.projects.map(({ description, ...item }) => ({
+        ...item,
+        description: { text: description },
+      })),
+      education: draft.education.map((item) => ({ ...item })),
+      skills: draft.skills.map((name) => ({ name })),
+    },
+  };
+}
+
+// Call 2 — tailored CV generation. Claude never writes roles, companies,
+// dates, project names, technologies or degrees: code renders those from the
+// profile, so the keys do not exist here.
+
+export const JobSchema = z.object({
+  title: z.string(),
+  company: z.string().nullable(),
+  location: z.string().nullable(),
+  language: z.string(),
+});
+export type Job = z.infer<typeof JobSchema>;
+
+export const KeywordSchema = z.object({
+  term: z.string(),
+  importance: z.enum(["required", "preferred"]),
+});
+export type Keyword = z.infer<typeof KeywordSchema>;
+
+export const RequirementStatusSchema = z.enum(["met", "partial", "missing"]);
+export type RequirementStatus = z.infer<typeof RequirementStatusSchema>;
+
+export const RequirementSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  terms: z.array(z.string()),
+  status: RequirementStatusSchema,
+  evidenceIds: z.array(z.string()),
+  note: z.string(),
+});
+export type Requirement = z.infer<typeof RequirementSchema>;
+
+export const CvTextSchema = z.object({
+  text: z.string(),
+  sourceIds: z.array(z.string()),
+});
+export type CvText = z.infer<typeof CvTextSchema>;
+
+export const GenerationSchema = z.object({
+  job: JobSchema,
+  keywords: z.array(KeywordSchema),
+  requirements: z.array(RequirementSchema),
+  cv: z.object({
+    headline: CvTextSchema,
+    summary: CvTextSchema,
+    experience: z.array(
+      z.object({ sourceId: z.string(), bullets: z.array(CvTextSchema) }),
+    ),
+    projects: z.array(
+      z.object({ sourceId: z.string(), description: CvTextSchema }),
+    ),
+    education: z.array(z.object({ sourceId: z.string() })),
+    skills: z.array(z.string()),
+  }),
+  labels: z.object({
+    summary: z.string(),
+    experience: z.string(),
+    projects: z.string(),
+    skills: z.string(),
+    education: z.string(),
+    present: z.string(),
+    months: z.array(z.string()).length(12),
+  }),
+});
+export type Generation = z.infer<typeof GenerationSchema>;

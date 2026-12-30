@@ -1,0 +1,19 @@
+Frontend Developer
+Acme Labs · Remote · EU
+
+Acme Labs builds scheduling software for small clinics. We are looking for a
+Frontend Developer to join the team that owns our patient-facing web app.
+
+What you will do
+- Build and maintain product features in our Next.js web app
+- Work with designers to turn mock-ups into accessible components
+- Keep the test suite healthy and fast
+
+Requirements
+- 3+ years of professional experience with React and TypeScript
+- Hands-on experience with the Next.js App Router
+- Testing with Jest and React Testing Library
+
+Nice to have
+- GraphQL
+- AWS

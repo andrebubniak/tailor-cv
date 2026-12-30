@@ -1,0 +1,127 @@
+{
+  "job": {
+    "title": "Full-Stack Developer",
+    "company": null,
+    "location": null,
+    "language": "en"
+  },
+  "keywords": [
+    { "term": "React", "importance": "required" },
+    { "term": "TypeScript", "importance": "required" },
+    { "term": "Node.js", "importance": "required" },
+    { "term": "PostgreSQL", "importance": "required" },
+    { "term": "Kubernetes", "importance": "preferred" }
+  ],
+  "requirements": [
+    {
+      "id": "r1",
+      "text": "Build user interfaces with React and TypeScript",
+      "terms": ["React", "TypeScript"],
+      "status": "met",
+      "evidenceIds": ["s1", "e1b1"],
+      "note": "React and TypeScript apps in your current role at Example Corp"
+    },
+    {
+      "id": "r2",
+      "text": "Write backend services in Node.js",
+      "terms": ["Node.js"],
+      "status": "partial",
+      "evidenceIds": ["p1", "k5"],
+      "note": "NestJS backend in the LMS project; Node.js is in your skills"
+    },
+    {
+      "id": "r3",
+      "text": "Store data in PostgreSQL",
+      "terms": ["PostgreSQL"],
+      "status": "met",
+      "evidenceIds": ["p1", "k6"],
+      "note": "LMS project built on PostgreSQL"
+    },
+    {
+      "id": "r4",
+      "text": "Write tests for the code you ship",
+      "terms": ["tests"],
+      "status": "met",
+      "evidenceIds": ["e1b3"],
+      "note": "Unit tests with Jest at Example Corp"
+    },
+    {
+      "id": "r5",
+      "text": "Experience running services on Kubernetes (a plus)",
+      "terms": ["Kubernetes"],
+      "status": "missing",
+      "evidenceIds": [],
+      "note": "Not in your profile. Kept out of the CV"
+    }
+  ],
+  "cv": {
+    "headline": {
+      "text": "Software Developer · React, Node.js and PostgreSQL",
+      "sourceIds": ["e1", "k1", "k5", "k6"]
+    },
+    "summary": {
+      "text": "Developer with 3 years of experience building React and TypeScript apps, plus a full-stack project built with NestJS and PostgreSQL.",
+      "sourceIds": ["s1", "p1"]
+    },
+    "experience": [
+      {
+        "sourceId": "e1",
+        "bullets": [
+          {
+            "text": "Built reusable React components used across 4 internal apps",
+            "sourceIds": ["e1b1"]
+          },
+          {
+            "text": "Moved data fetching to the server, cutting page load time by 30%",
+            "sourceIds": ["e1b2"]
+          },
+          {
+            "text": "Wrote unit tests with Jest for core business logic",
+            "sourceIds": ["e1b3"]
+          }
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "sourceId": "p1",
+        "description": {
+          "text": "Course and student management with role-based access, built with NestJS, React and PostgreSQL",
+          "sourceIds": ["p1d", "p1"]
+        }
+      }
+    ],
+    "education": [{ "sourceId": "d1" }],
+    "skills": [
+      "React",
+      "TypeScript",
+      "Node.js",
+      "PostgreSQL",
+      "NestJS",
+      "Jest",
+      "Git"
+    ]
+  },
+  "labels": {
+    "summary": "Summary",
+    "experience": "Experience",
+    "projects": "Projects",
+    "skills": "Skills",
+    "education": "Education",
+    "present": "Present",
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
+  }
+}

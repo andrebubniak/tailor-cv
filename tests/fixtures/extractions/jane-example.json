@@ -1,0 +1,59 @@
+{
+  "contact": {
+    "fullName": "Jane Example",
+    "email": "jane@example.com",
+    "phone": "+1 555 0100",
+    "links": {
+      "linkedin": "",
+      "github": "github.com/jane-example",
+      "portfolio": ""
+    }
+  },
+  "tagline": "React + TypeScript",
+  "summary": "Frontend developer with 3 years of experience building React and TypeScript apps.",
+  "experience": [
+    {
+      "role": "Software Developer",
+      "company": "Example Corp",
+      "start": "2023-03",
+      "end": null,
+      "bullets": [
+        "Built reusable React components used across 4 internal apps",
+        "Moved data fetching to the server, cutting page load time by 30%",
+        "Wrote unit tests with Jest for core business logic"
+      ]
+    },
+    {
+      "role": "IT Intern",
+      "company": "Sample Labs",
+      "start": "2022-01",
+      "end": "2023-02",
+      "bullets": ["Supported internal tools and automated reports"]
+    }
+  ],
+  "projects": [
+    {
+      "name": "LMS platform",
+      "technologies": ["NestJS", "React", "PostgreSQL"],
+      "description": "Course and student management with role-based access"
+    }
+  ],
+  "education": [
+    {
+      "degree": "B.Sc. Computer Science",
+      "institution": "Example University",
+      "startYear": 2018,
+      "endYear": 2022
+    }
+  ],
+  "skills": [
+    "React",
+    "TypeScript",
+    "Next.js",
+    "NestJS",
+    "Node.js",
+    "PostgreSQL",
+    "Jest",
+    "Git"
+  ]
+}
