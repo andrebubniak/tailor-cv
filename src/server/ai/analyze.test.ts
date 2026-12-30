@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { toExtraction } from "../../../tests/helpers/extraction";
 import {
   fakeStreamJson,
   type FakeReply,
@@ -9,7 +10,7 @@ import extraction from "../../../tests/fixtures/extractions/jane-example.json";
 import janeProfile from "../../../tests/fixtures/jane-example.profile.json";
 import nurseProfile from "../../../tests/fixtures/nurse.profile.json";
 
-import { ProfileDraftSchema, type ProfileDraft } from "@/core/schemas/ai";
+import { ProfileDraftSchema } from "@/core/schemas/ai";
 import type { ProfileContent } from "@/core/schemas/profile";
 import type { ProgressEvent } from "@/core/schemas/stream";
 
@@ -33,38 +34,6 @@ async function run(
     onProgress: (event) => events.push(event),
   });
   return { result, events, calls: streamJson.calls };
-}
-
-/** The extraction Claude would return for a stored profile (ids dropped). */
-function toExtraction(profile: ProfileContent, tagline: string): ProfileDraft {
-  const { linkedin = "", github = "", portfolio = "" } = profile.contact.links;
-  return {
-    contact: { ...profile.contact, links: { linkedin, github, portfolio } },
-    tagline,
-    summary: profile.summary.text,
-    experience: profile.experience.map((item) => ({
-      role: item.role,
-      company: item.company,
-      start: item.start,
-      end: item.end ?? "",
-      current: item.end === null,
-      bullets: item.bullets.map(({ text }) => text),
-    })),
-    projects: profile.projects.map((item) => ({
-      name: item.name,
-      technologies: item.technologies,
-      description: item.description.text,
-    })),
-    education: profile.education.map(
-      ({ degree, institution, startYear, endYear }) => ({
-        degree,
-        institution,
-        startYear,
-        endYear,
-      }),
-    ),
-    skills: profile.skills.map(({ name }) => name),
-  };
 }
 
 afterEach(() => {
