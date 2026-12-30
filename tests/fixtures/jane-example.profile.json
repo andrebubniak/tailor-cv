@@ -1,0 +1,78 @@
+{
+  "contact": {
+    "fullName": "Jane Example",
+    "email": "jane@example.com",
+    "phone": "+1 555 0100",
+    "links": { "github": "github.com/jane-example" }
+  },
+  "summary": {
+    "id": "s1",
+    "text": "Frontend developer with 3 years of experience building React and TypeScript apps."
+  },
+  "experience": [
+    {
+      "id": "e1",
+      "role": "Software Developer",
+      "company": "Example Corp",
+      "start": "2023-03",
+      "end": null,
+      "bullets": [
+        {
+          "id": "e1b1",
+          "text": "Built reusable React components used across 4 internal apps"
+        },
+        {
+          "id": "e1b2",
+          "text": "Moved data fetching to the server, cutting page load time by 30%"
+        },
+        {
+          "id": "e1b3",
+          "text": "Wrote unit tests with Jest for core business logic"
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "role": "IT Intern",
+      "company": "Sample Labs",
+      "start": "2022-01",
+      "end": "2023-02",
+      "bullets": [
+        {
+          "id": "e2b1",
+          "text": "Supported internal tools and automated reports"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "p1",
+      "name": "LMS platform",
+      "technologies": ["NestJS", "React", "PostgreSQL"],
+      "description": {
+        "id": "p1d",
+        "text": "Course and student management with role-based access"
+      }
+    }
+  ],
+  "education": [
+    {
+      "id": "d1",
+      "degree": "B.Sc. Computer Science",
+      "institution": "Example University",
+      "startYear": 2018,
+      "endYear": 2022
+    }
+  ],
+  "skills": [
+    { "id": "k1", "name": "React" },
+    { "id": "k2", "name": "TypeScript" },
+    { "id": "k3", "name": "Next.js" },
+    { "id": "k4", "name": "NestJS" },
+    { "id": "k5", "name": "Node.js" },
+    { "id": "k6", "name": "PostgreSQL" },
+    { "id": "k7", "name": "Jest" },
+    { "id": "k8", "name": "Git" }
+  ]
+}

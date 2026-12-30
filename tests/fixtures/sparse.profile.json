@@ -1,0 +1,33 @@
+{
+  "contact": {
+    "fullName": "Jane Example",
+    "email": "jane@example.com",
+    "phone": "+1 555 0100",
+    "links": {}
+  },
+  "summary": {
+    "id": "s1",
+    "text": "Frontend developer with 3 years of experience building React and TypeScript apps."
+  },
+  "experience": [
+    {
+      "id": "e1",
+      "role": "Software Developer",
+      "company": "Example Corp",
+      "start": "2023-03",
+      "end": null,
+      "bullets": [
+        {
+          "id": "e1b1",
+          "text": "Built reusable React components used across 4 internal apps"
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "education": [],
+  "skills": [
+    { "id": "k1", "name": "React" },
+    { "id": "k2", "name": "TypeScript" }
+  ]
+}

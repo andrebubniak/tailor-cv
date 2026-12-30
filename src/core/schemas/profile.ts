@@ -1,0 +1,144 @@
+import { z } from "zod";
+
+// Profile shape and field limits (spec §7).
+
+const text = (max: number) => z.string().max(max);
+const requiredText = (max: number) =>
+  text(max).refine((value) => value.trim() !== "", "Required");
+
+// Links are stored as typed, so "github.com/jane-example" is checked as if it
+// had https:// in front. An empty string means "no link".
+function isWebLink(value: string): boolean {
+  if (value === "") return true;
+  if (/\s/.test(value)) return false;
+  const url = URL.parse(
+    /^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`,
+  );
+  return (
+    url !== null &&
+    (url.protocol === "https:" || url.protocol === "http:") &&
+    url.hostname.includes(".") &&
+    url.username === "" &&
+    url.password === ""
+  );
+}
+
+const link = text(300).refine(isWebLink, "Invalid URL").optional();
+const year = z.int().min(1900).max(2100);
+
+export const YearMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+
+// The stored profile and the edit form differ only in how ids are validated.
+function contentSchema<Id extends z.ZodType<string | undefined>>(
+  id: (format: RegExp) => Id,
+) {
+  return z.object({
+    contact: z.object({
+      fullName: requiredText(100),
+      email: z.email().max(254),
+      phone: text(40),
+      links: z.object({ linkedin: link, github: link, portfolio: link }),
+    }),
+    summary: z.object({ id: id(/^s1$/), text: text(1200) }),
+    experience: z
+      .array(
+        z.object({
+          id: id(/^e[1-9]\d*$/),
+          role: text(120),
+          company: text(120),
+          start: YearMonthSchema,
+          end: YearMonthSchema.nullable(),
+          bullets: z
+            .array(
+              z.object({ id: id(/^e[1-9]\d*b[1-9]\d*$/), text: text(400) }),
+            )
+            .max(12),
+        }),
+      )
+      .max(20),
+    projects: z
+      .array(
+        z.object({
+          id: id(/^p[1-9]\d*$/),
+          name: text(120),
+          technologies: z.array(text(40)).max(20),
+          description: z.object({ id: id(/^p[1-9]\d*d$/), text: z.string() }),
+        }),
+      )
+      .max(20),
+    education: z
+      .array(
+        z.object({
+          id: id(/^d[1-9]\d*$/),
+          degree: text(120),
+          institution: text(120),
+          startYear: year,
+          endYear: year.nullable(),
+        }),
+      )
+      .max(10),
+    skills: z
+      .array(z.object({ id: id(/^k[1-9]\d*$/), name: text(40) }))
+      .max(80),
+  });
+}
+
+export const ProfileContentSchema = contentSchema((format) =>
+  z.string().regex(format),
+);
+export type ProfileContent = z.infer<typeof ProfileContentSchema>;
+
+export const ProfileContentInputSchema = contentSchema(() =>
+  z.string().optional(),
+);
+export type ProfileContentInput = z.infer<typeof ProfileContentInputSchema>;
+
+export const ProfileFormSchema = z.object({
+  profileId: z.uuid().optional(),
+  name: requiredText(60),
+  tagline: text(60),
+  content: ProfileContentInputSchema,
+  pendingFileKey: z.string().optional(),
+});
+
+/**
+ * Keeps every well-formed, unique id of `items` and gives the other items the
+ * next number after the highest one kept.
+ */
+function assignIds<T extends { id?: string }>(
+  items: T[],
+  prefix: string,
+): (T & { id: string })[] {
+  const format = new RegExp(`^${prefix}([1-9]\\d*)$`);
+  const kept = new Set<string>();
+  let highest = 0;
+  const existing = items.map(({ id }) => {
+    const match = id === undefined ? null : format.exec(id);
+    if (!match || kept.has(match[0])) return undefined;
+    kept.add(match[0]);
+    highest = Math.max(highest, Number(match[1]));
+    return match[0];
+  });
+  return items.map((item, index) => ({
+    ...item,
+    id: existing[index] ?? `${prefix}${++highest}`,
+  }));
+}
+
+/** Completes the ids of an edited profile. Ids already assigned never change. */
+export function ensureIds(input: ProfileContentInput): ProfileContent {
+  return {
+    contact: input.contact,
+    summary: { ...input.summary, id: "s1" },
+    experience: assignIds(input.experience, "e").map((item) => ({
+      ...item,
+      bullets: assignIds(item.bullets, `${item.id}b`),
+    })),
+    projects: assignIds(input.projects, "p").map((item) => ({
+      ...item,
+      description: { ...item.description, id: `${item.id}d` },
+    })),
+    education: assignIds(input.education, "d"),
+    skills: assignIds(input.skills, "k"),
+  };
+}
