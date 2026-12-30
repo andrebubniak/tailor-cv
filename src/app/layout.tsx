@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { Inter, Libre_Baskerville } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
+
+import { AppHeader } from "@/components/shell/app-header";
+import { BottomTabs } from "@/components/shell/bottom-tabs";
+
 import "./globals.css";
 
 const inter = Inter({
@@ -29,10 +33,15 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${inter.variable} ${libreBaskerville.variable} h-full antialiased`}
+      className={`${inter.variable} ${libreBaskerville.variable} h-full antialiased max-md:scroll-pb-20`}
     >
       <body className="bg-background text-ink flex min-h-full flex-col font-sans">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <AppHeader />
+          {/* The bottom padding keeps the fixed tab bar from covering content. */}
+          <main className="flex flex-1 flex-col pb-20 md:pb-0">{children}</main>
+          <BottomTabs />
+        </NextIntlClientProvider>
       </body>
     </html>
   );
