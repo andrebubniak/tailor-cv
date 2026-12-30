@@ -133,7 +133,7 @@ function source(
  * Missing dates are left out; a null end date means Present. An experience
  * date sources its year only: a month ("2021-10") is not a count of anything.
  */
-function indexSources(profile: ProfileContent): Map<string, Source> {
+export function indexSources(profile: ProfileContent): Map<string, Source> {
   const sources = new Map<string, Source>();
   const { summary } = profile;
   sources.set(summary.id, source("summary", [summary.text]));
