@@ -14,7 +14,10 @@ export function BottomTabs() {
   const pathname = usePathname();
 
   return (
-    <nav className="border-divider bg-surface fixed inset-x-0 bottom-0 flex border-t py-2 md:hidden">
+    <nav
+      aria-label={t("label")}
+      className="border-divider bg-surface fixed inset-x-0 bottom-0 flex border-t px-1 py-2 md:hidden"
+    >
       {NAV_ITEMS.map(({ key, href, Icon }) => {
         const active = isActive(pathname, href);
 

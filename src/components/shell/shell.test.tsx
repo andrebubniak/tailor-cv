@@ -69,7 +69,7 @@ describe.each([
   it("links to the three sections", () => {
     renderWithIntl(<Component />);
 
-    const nav = within(screen.getByRole("navigation"));
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
     for (const [name, href] of [
       ["Profiles", "/profiles"],
       ["New CV", "/cvs/new"],

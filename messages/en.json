@@ -1,5 +1,6 @@
 {
   "nav": {
+    "label": "Main",
     "profiles": "Profiles",
     "newCv": "New CV",
     "myCvs": "My CVs"

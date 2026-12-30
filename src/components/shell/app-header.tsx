@@ -18,7 +18,7 @@ export function AppHeader() {
   return (
     <header className="border-divider bg-surface flex min-h-16 items-center gap-10 border-b px-4 md:px-12">
       <Logo />
-      <nav className="hidden gap-1 md:flex">
+      <nav aria-label={t("label")} className="hidden gap-1 md:flex">
         {NAV_ITEMS.map(({ key, href }) => {
           const active = isActive(pathname, href);
 
