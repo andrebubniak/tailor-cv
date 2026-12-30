@@ -19,11 +19,14 @@ import extractionJson from "../../../tests/fixtures/extractions/jane-example.jso
 import backendPt from "../../../tests/fixtures/generations/backend-pt.json";
 import frontendEn from "../../../tests/fixtures/generations/frontend-en.json";
 import noCompany from "../../../tests/fixtures/generations/no-company.json";
+import nurseEn from "../../../tests/fixtures/generations/nurse-en.json";
+import nurseJson from "../../../tests/fixtures/nurse.profile.json";
 
 const generations = {
   "frontend-en": frontendEn,
   "backend-pt": backendPt,
   "no-company": noCompany,
+  "nurse-en": nurseEn,
 };
 
 const generation = (): Generation =>
@@ -32,6 +35,33 @@ const generation = (): Generation =>
 describe("GenerationSchema", () => {
   it.each(Object.entries(generations))("parses the %s fixture", (_, json) => {
     expect(GenerationSchema.safeParse(json).success).toBe(true);
+  });
+
+  it("parses the nurse profile fixture", () => {
+    expect(ProfileContentSchema.safeParse(nurseJson).success).toBe(true);
+  });
+
+  it("caps every label at 40 characters", () => {
+    const long = "x".repeat(41);
+    const ok = generation();
+    ok.labels.skills = "x".repeat(40);
+    ok.labels.months[0] = "x".repeat(40);
+    expect(GenerationSchema.safeParse(ok).success).toBe(true);
+    for (const key of [
+      "summary",
+      "experience",
+      "projects",
+      "skills",
+      "education",
+      "present",
+    ] as const) {
+      const gen = generation();
+      gen.labels[key] = long;
+      expect(GenerationSchema.safeParse(gen).success).toBe(false);
+    }
+    const gen = generation();
+    gen.labels.months[5] = long;
+    expect(GenerationSchema.safeParse(gen).success).toBe(false);
   });
 
   it("keeps null company and location when the job states neither", () => {

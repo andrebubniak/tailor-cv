@@ -138,6 +138,8 @@ export const CvTextSchema = z.object({
 });
 export type CvText = z.infer<typeof CvTextSchema>;
 
+const label = z.string().max(40);
+
 export const GenerationSchema = z.object({
   job: JobSchema,
   keywords: z.array(KeywordSchema),
@@ -154,14 +156,16 @@ export const GenerationSchema = z.object({
     education: z.array(z.object({ sourceId: z.string() })),
     skills: z.array(z.string()),
   }),
+  // Headings and date words: short, so they cannot carry claims (the
+  // traceability checker also scans them).
   labels: z.object({
-    summary: z.string(),
-    experience: z.string(),
-    projects: z.string(),
-    skills: z.string(),
-    education: z.string(),
-    present: z.string(),
-    months: z.array(z.string()).length(12),
+    summary: label,
+    experience: label,
+    projects: label,
+    skills: label,
+    education: label,
+    present: label,
+    months: z.array(label).length(12),
   }),
 });
 export type Generation = z.infer<typeof GenerationSchema>;

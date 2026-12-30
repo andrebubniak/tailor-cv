@@ -11,6 +11,8 @@ import sparseJson from "../../tests/fixtures/sparse.profile.json";
 import backendPtJson from "../../tests/fixtures/generations/backend-pt.json";
 import frontendEnJson from "../../tests/fixtures/generations/frontend-en.json";
 import noCompanyJson from "../../tests/fixtures/generations/no-company.json";
+import nurseEnJson from "../../tests/fixtures/generations/nurse-en.json";
+import nurseJson from "../../tests/fixtures/nurse.profile.json";
 import {
   checkTraceability,
   cvTexts,
@@ -20,7 +22,9 @@ import {
 
 const jane: ProfileContent = ProfileContentSchema.parse(janeJson);
 const sparse: ProfileContent = ProfileContentSchema.parse(sparseJson);
+const nurse: ProfileContent = ProfileContentSchema.parse(nurseJson);
 const frontendEn: Generation = GenerationSchema.parse(frontendEnJson);
+const nurseEn: Generation = GenerationSchema.parse(nurseEnJson);
 
 function clone(): Generation {
   return structuredClone(frontendEn);
@@ -48,6 +52,10 @@ describe("checkTraceability on clean generations", () => {
     ["no-company", noCompanyJson],
   ])("returns no violations for %s", (_name, json) => {
     expect(checkTraceability(jane, GenerationSchema.parse(json))).toEqual([]);
+  });
+
+  it("returns no violations for a non-tech profile (nurse-en)", () => {
+    expect(checkTraceability(nurse, nurseEn)).toEqual([]);
   });
 
   it("returns no violations for a sparse profile and an experience-only CV", () => {
@@ -120,6 +128,38 @@ describe("rule 1: ids exist and fit", () => {
   });
 });
 
+describe("rule 1b: a job's lines cite only that job", () => {
+  it("flags a bullet under one job that cites another job's bullet", () => {
+    const gen = clone();
+    at(gen.cv.experience, 1).bullets.push({
+      text: "Cut page load time by 30%",
+      sourceIds: ["e1b2"],
+    });
+    expect(checkTraceability(jane, gen).map(codeAndPath)).toEqual([
+      { code: "cross_entry_citation", path: "experience.e2.1" },
+    ]);
+  });
+
+  it("flags a bullet under one job that cites another job", () => {
+    const gen = clone();
+    at(at(gen.cv.experience, 1).bullets, 0).sourceIds.push("e1");
+    expectViolation(gen, "cross_entry_citation", "experience.e2.0");
+  });
+
+  it("lets a job's lines cite the summary, skills, projects and education", () => {
+    const gen = clone();
+    at(at(gen.cv.experience, 1).bullets, 0).sourceIds.push(
+      "s1",
+      "k1",
+      "p1",
+      "p1d",
+      "d1",
+      "e2",
+    );
+    expect(checkTraceability(jane, gen)).toEqual([]);
+  });
+});
+
 describe("rule 2: skills subset", () => {
   it("flags a skill that is not in the profile", () => {
     const gen = clone();
@@ -148,7 +188,36 @@ describe("rule 3: missing stays out", () => {
   });
 });
 
+describe("rule 3 on a non-tech CV", () => {
+  it("flags a missing requirement's term in a nurse's bullet", () => {
+    const gen = structuredClone(nurseEn);
+    at(at(gen.cv.experience, 0).bullets, 1).text += " in the ICU";
+    expect(checkTraceability(nurse, gen).map(codeAndPath)).toContainEqual({
+      code: "missing_term_in_cv",
+      path: "experience.e1.1",
+    });
+  });
+
+  it("flags a missing requirement with no terms", () => {
+    const gen = clone();
+    at(gen.requirements, 3).terms = [];
+    expect(checkTraceability(jane, gen).map(codeAndPath)).toEqual([
+      { code: "missing_without_terms", path: "requirements.r4" },
+    ]);
+  });
+});
+
 describe("rule 4: no new JD terms", () => {
+  it("also checks requirement terms that are not keywords", () => {
+    const gen = clone();
+    gen.keywords = gen.keywords.filter(({ term }) => term !== "GraphQL");
+    const graphql = at(gen.requirements, 3);
+    graphql.status = "met";
+    graphql.evidenceIds = ["k1"];
+    at(at(gen.cv.experience, 0).bullets, 0).text = "Built GraphQL APIs";
+    expectViolation(gen, "jd_term_not_in_profile", "experience.e1.0");
+  });
+
   it("flags a job keyword in the CV that the profile never mentions", () => {
     const gen = clone();
     gen.keywords.push({ term: "Storybook", importance: "preferred" });
@@ -198,6 +267,19 @@ describe("rule 5: numbers are sourced", () => {
     expect(checkTraceability(profile, gen)).toEqual([]);
   });
 
+  it("does not take a start or end month as a sourced number", () => {
+    const profile = structuredClone(jane);
+    at(profile.experience, 0).start = "2021-10";
+    const gen = clone();
+    at(gen.cv.experience, 0).bullets.push({
+      text: "Led a team of 10",
+      sourceIds: ["e1"],
+    });
+    expect(checkTraceability(profile, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_number", path: "experience.e1.3" },
+    ]);
+  });
+
   it("accepts years from a cited experience or education entry", () => {
     const gen = clone();
     gen.cv.summary = {
@@ -205,6 +287,31 @@ describe("rule 5: numbers are sourced", () => {
       sourceIds: ["e1", "d1"],
     };
     expect(checkTraceability(jane, gen)).toEqual([]);
+  });
+});
+
+describe("labels", () => {
+  it("flags a missing requirement's term in a heading", () => {
+    const gen = clone();
+    gen.labels.skills = "Skills (incl. GraphQL)";
+    expectViolation(gen, "missing_term_in_cv", "labels.skills");
+  });
+
+  it("flags a job term the profile lacks in a heading", () => {
+    const gen = clone();
+    gen.keywords.push({ term: "Storybook", importance: "preferred" });
+    gen.labels.projects = "Storybook projects";
+    expectViolation(gen, "jd_term_not_in_profile", "labels.projects");
+  });
+
+  it("flags any number in a label", () => {
+    const gen = clone();
+    gen.labels.experience = "Experience (5 years)";
+    gen.labels.months[11] = "Dec 2";
+    expect(checkTraceability(jane, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_number", path: "labels.experience" },
+      { code: "unsourced_number", path: "labels.months.11" },
+    ]);
   });
 });
 

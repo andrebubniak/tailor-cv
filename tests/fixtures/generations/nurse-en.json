@@ -1,0 +1,119 @@
+{
+  "job": {
+    "title": "Registered Nurse, Medical-Surgical",
+    "company": "Riverside Example Medical Center",
+    "location": "Springfield",
+    "language": "en"
+  },
+  "keywords": [
+    { "term": "Registered Nurse", "importance": "required" },
+    { "term": "patient care", "importance": "required" },
+    { "term": "IV therapy", "importance": "required" },
+    { "term": "medication", "importance": "required" },
+    { "term": "BLS certification", "importance": "required" },
+    { "term": "ICU", "importance": "preferred" }
+  ],
+  "requirements": [
+    {
+      "id": "r1",
+      "text": "Active Registered Nurse license and 2+ years of hospital experience",
+      "terms": ["Registered Nurse", "hospital"],
+      "status": "met",
+      "evidenceIds": ["s1", "e1"],
+      "note": "Registered nurse at Example General Hospital since 2021"
+    },
+    {
+      "id": "r2",
+      "text": "IV therapy and medication administration",
+      "terms": ["IV therapy", "medication"],
+      "status": "met",
+      "evidenceIds": ["e1b2", "k2", "k5"],
+      "note": "IV therapy and medication for post-operative patients"
+    },
+    {
+      "id": "r3",
+      "text": "BLS certification",
+      "terms": ["BLS certification"],
+      "status": "met",
+      "evidenceIds": ["k3"],
+      "note": "BLS certification is in your skills"
+    },
+    {
+      "id": "r4",
+      "text": "ICU experience (nice to have)",
+      "terms": ["ICU"],
+      "status": "missing",
+      "evidenceIds": [],
+      "note": "Not in your profile. Kept out of the CV"
+    }
+  ],
+  "cv": {
+    "headline": {
+      "text": "Registered Nurse · Patient care and IV therapy",
+      "sourceIds": ["e1", "k1", "k2"]
+    },
+    "summary": {
+      "text": "Registered nurse with 5 years of experience in medical-surgical and emergency care, holding BLS certification.",
+      "sourceIds": ["s1", "k3"]
+    },
+    "experience": [
+      {
+        "sourceId": "e1",
+        "bullets": [
+          {
+            "text": "Provided patient care to 6 patients per shift on a 32-bed medical-surgical unit",
+            "sourceIds": ["e1b1", "k1"]
+          },
+          {
+            "text": "Gave IV therapy and medication to post-operative patients",
+            "sourceIds": ["e1b2"]
+          },
+          {
+            "text": "Trained 4 new nurses during their first month",
+            "sourceIds": ["e1b3"]
+          }
+        ]
+      },
+      {
+        "sourceId": "e2",
+        "bullets": [
+          {
+            "text": "Triaged patients in a 20-bed emergency department",
+            "sourceIds": ["e2b1", "k4"]
+          }
+        ]
+      }
+    ],
+    "projects": [],
+    "education": [{ "sourceId": "d1" }],
+    "skills": [
+      "Patient care",
+      "IV therapy",
+      "Medication administration",
+      "BLS certification",
+      "Triage"
+    ]
+  },
+  "labels": {
+    "summary": "Summary",
+    "experience": "Experience",
+    "projects": "Projects",
+    "skills": "Skills",
+    "education": "Education",
+    "present": "Present",
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
+  }
+}

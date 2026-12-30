@@ -1,0 +1,65 @@
+{
+  "contact": {
+    "fullName": "Maria Example",
+    "email": "maria@example.com",
+    "phone": "+1 555 0101",
+    "links": {}
+  },
+  "summary": {
+    "id": "s1",
+    "text": "Registered nurse with 5 years of experience in medical-surgical and emergency care."
+  },
+  "experience": [
+    {
+      "id": "e1",
+      "role": "Registered Nurse",
+      "company": "Example General Hospital",
+      "start": "2021-10",
+      "end": null,
+      "bullets": [
+        {
+          "id": "e1b1",
+          "text": "Cared for 6 patients per shift on a 32-bed medical-surgical unit"
+        },
+        {
+          "id": "e1b2",
+          "text": "Gave IV therapy and medication to post-operative patients"
+        },
+        {
+          "id": "e1b3",
+          "text": "Trained 4 new nurses during their first month"
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "role": "Emergency Room Nurse",
+      "company": "Sample City Clinic",
+      "start": "2019-11",
+      "end": "2021-09",
+      "bullets": [
+        {
+          "id": "e2b1",
+          "text": "Triaged patients in a 20-bed emergency department"
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "education": [
+    {
+      "id": "d1",
+      "degree": "Bachelor of Science in Nursing",
+      "institution": "Example State University",
+      "startYear": 2015,
+      "endYear": 2019
+    }
+  ],
+  "skills": [
+    { "id": "k1", "name": "Patient care" },
+    { "id": "k2", "name": "IV therapy" },
+    { "id": "k3", "name": "BLS certification" },
+    { "id": "k4", "name": "Triage" },
+    { "id": "k5", "name": "Medication administration" }
+  ]
+}

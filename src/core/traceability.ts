@@ -21,7 +21,9 @@ export type ViolationCode =
   | "evidence_on_missing"
   | "duplicate_entry"
   | "empty_cv"
-  | "uncited_text";
+  | "uncited_text"
+  | "cross_entry_citation"
+  | "missing_without_terms";
 
 /** `detail` is a short English line for logs and the retry prompt; the UI shows codes. */
 export type Violation = { code: ViolationCode; path: string; detail: string };
@@ -55,6 +57,26 @@ export function cvTexts(gen: Generation): CvTextItem[] {
   ];
 }
 
+/**
+ * The headings and date words Claude writes, with their paths. They cite
+ * nothing, so any number in them is unsourced.
+ */
+export function labelTexts(gen: Generation): CvTextItem[] {
+  const { months, ...headings } = gen.labels;
+  return [
+    ...Object.entries(headings).map(([key, text]) => ({
+      path: `labels.${key}`,
+      text,
+      sourceIds: [],
+    })),
+    ...months.map((text, index) => ({
+      path: `labels.months.${index}`,
+      text,
+      sourceIds: [],
+    })),
+  ];
+}
+
 type SourceKind =
   | "summary"
   | "experience"
@@ -64,55 +86,82 @@ type SourceKind =
   | "education"
   | "skill";
 
-type Source = { kind: SourceKind; texts: string[] };
+type Source = {
+  kind: SourceKind;
+  /** The profile text the id covers. */
+  texts: string[];
+  /** The number keys it sources (rule 5). */
+  numbers: Set<string>;
+  /** For an experience or bullet id: the experience id it belongs to. */
+  experienceId?: string;
+};
 
 function present<T>(value: T | null): value is T {
   return value !== null;
+}
+
+const numberKeys = (text: string) => extractNumbers(text).map(numberKey);
+
+function source(
+  kind: SourceKind,
+  texts: string[],
+  numberTexts: string[] = texts,
+  experienceId?: string,
+): Source {
+  return {
+    kind,
+    texts,
+    numbers: new Set(numberTexts.flatMap(numberKeys)),
+    ...(experienceId !== undefined && { experienceId }),
+  };
 }
 
 /**
  * The profile text each id stands for. An experience id covers its role,
  * company and dates (not its bullets); a project id its name and technologies
  * (not its description); an education id its degree, institution and years.
- * Missing dates are left out; a null end date means Present.
+ * Missing dates are left out; a null end date means Present. An experience
+ * date sources its year only: a month ("2021-10") is not a count of anything.
  */
 function indexSources(profile: ProfileContent): Map<string, Source> {
   const sources = new Map<string, Source>();
-  sources.set(profile.summary.id, {
-    kind: "summary",
-    texts: [profile.summary.text],
-  });
+  const { summary } = profile;
+  sources.set(summary.id, source("summary", [summary.text]));
   for (const item of profile.experience) {
-    sources.set(item.id, {
-      kind: "experience",
-      texts: [item.role, item.company, item.start, item.end].filter(present),
-    });
+    const dates = [item.start, item.end].filter(present);
+    const years = dates.map((date) => date.slice(0, 4));
+    sources.set(
+      item.id,
+      source(
+        "experience",
+        [item.role, item.company, ...dates],
+        [item.role, item.company, ...years],
+        item.id,
+      ),
+    );
     for (const bullet of item.bullets) {
-      sources.set(bullet.id, { kind: "bullet", texts: [bullet.text] });
+      sources.set(
+        bullet.id,
+        source("bullet", [bullet.text], [bullet.text], item.id),
+      );
     }
   }
   for (const item of profile.projects) {
-    sources.set(item.id, {
-      kind: "project",
-      texts: [item.name, ...item.technologies],
-    });
-    sources.set(item.description.id, {
-      kind: "description",
-      texts: [item.description.text],
-    });
+    sources.set(item.id, source("project", [item.name, ...item.technologies]));
+    sources.set(
+      item.description.id,
+      source("description", [item.description.text]),
+    );
   }
   for (const item of profile.education) {
-    sources.set(item.id, {
-      kind: "education",
-      texts: [
-        item.degree,
-        item.institution,
-        ...[item.startYear, item.endYear].filter(present).map(String),
-      ],
-    });
+    const years = [item.startYear, item.endYear].filter(present).map(String);
+    sources.set(
+      item.id,
+      source("education", [item.degree, item.institution, ...years]),
+    );
   }
   for (const skill of profile.skills) {
-    sources.set(skill.id, { kind: "skill", texts: [skill.name] });
+    sources.set(skill.id, source("skill", [skill.name]));
   }
   return sources;
 }
@@ -125,15 +174,15 @@ export function sourceTexts(
   return indexSources(profile).get(id)?.texts;
 }
 
-const numberKeys = (text: string) => extractNumbers(text).map(numberKey);
-
 export function checkTraceability(
   profile: ProfileContent,
   gen: Generation,
 ): Violation[] {
   const sources = indexSources(profile);
-  const texts = cvTexts(gen);
-  const citedTexts = texts.filter(({ path }) => !path.startsWith("skills."));
+  const cvItems = cvTexts(gen);
+  const citedTexts = cvItems.filter(({ path }) => !path.startsWith("skills."));
+  // Headings and date words are checked like CV text, with no sources.
+  const texts = [...cvItems, ...labelTexts(gen)];
   const { cv, requirements, keywords } = gen;
   const violations: Violation[] = [];
   const add = (code: ViolationCode, path: string, detail: string) =>
@@ -153,6 +202,22 @@ export function checkTraceability(
   }
   for (const { sourceId } of cv.experience) {
     checkId(sourceId, `experience.${sourceId}`, "experience");
+  }
+  // A job's lines may cite only that job among experience ids, so an
+  // achievement cannot move to another employer.
+  for (const { sourceId, bullets } of cv.experience) {
+    bullets.forEach(({ sourceIds }, index) => {
+      for (const id of sourceIds) {
+        const owner = sources.get(id)?.experienceId;
+        if (owner !== undefined && owner !== sourceId) {
+          add(
+            "cross_entry_citation",
+            `experience.${sourceId}.${index}`,
+            `"${id}" belongs to ${owner}, not ${sourceId}`,
+          );
+        }
+      }
+    });
   }
   for (const { sourceId } of cv.projects) {
     checkId(sourceId, `projects.${sourceId}`, "project");
@@ -177,7 +242,16 @@ export function checkTraceability(
     }
   });
 
-  // 3. Missing stays out.
+  // 3. Missing stays out. A missing requirement with no terms would skip the check.
+  for (const { id, status, terms } of requirements) {
+    if (status === "missing" && !terms.some((term) => term.trim() !== "")) {
+      add(
+        "missing_without_terms",
+        `requirements.${id}`,
+        `missing requirement ${id} lists no terms`,
+      );
+    }
+  }
   const missingTerms = requirements
     .filter(({ status }) => status === "missing")
     .flatMap(({ id, terms }) => terms.map((term) => ({ id, term })));
@@ -193,11 +267,18 @@ export function checkTraceability(
     }
   }
 
-  // 4. No new job description terms. Each profile text is matched on its own,
-  // so a phrase never spans two items.
+  // 4. No new job description terms: keywords and every requirement's terms,
+  // whatever its status. Each profile text is matched on its own, so a phrase
+  // never spans two items.
   const profileTexts = [...sources.values()].flatMap(({ texts }) => texts);
-  const unknownTerms = keywords
-    .map(({ term }) => term)
+  const jobTerms = [
+    ...keywords.map(({ term }) => term),
+    ...requirements.flatMap(({ terms }) => terms),
+  ];
+  const unknownTerms = jobTerms
+    .filter((term, index) =>
+      jobTerms.slice(0, index).every((earlier) => !sameTerm(earlier, term)),
+    )
     .filter((term) => !profileTexts.some((text) => containsTerm(text, term)));
   for (const { path, text } of texts) {
     for (const term of unknownTerms) {
@@ -212,11 +293,9 @@ export function checkTraceability(
   }
 
   // 5. Numbers are sourced, compared by value ("1,5x" = "1.5x").
-  for (const { path, text, sourceIds } of citedTexts) {
+  for (const { path, text, sourceIds } of [...citedTexts, ...labelTexts(gen)]) {
     const sourced = new Set(
-      sourceIds.flatMap((id) =>
-        (sources.get(id)?.texts ?? []).flatMap(numberKeys),
-      ),
+      sourceIds.flatMap((id) => [...(sources.get(id)?.numbers ?? [])]),
     );
     for (const number of extractNumbers(text)) {
       if (!sourced.has(numberKey(number))) {
