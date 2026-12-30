@@ -17,6 +17,7 @@ describe("extraction prompt", () => {
     ["tagline names the role or area", /main role or area of expertise/i],
     ["keep proper names exactly", /proper names.*exactly as written/i],
     ["any profession", /any profession/i],
+    ["roles in the CV's order", /in the order the CV lists them/i],
   ])("says: %s", (_rule, pattern) => {
     expect(EXTRACTION_SYSTEM).toMatch(pattern);
   });

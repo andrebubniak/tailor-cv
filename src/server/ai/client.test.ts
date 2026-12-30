@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -58,7 +59,7 @@ describe("createStreamJson", () => {
       messages: request.messages,
       output_config: {
         effort: "medium",
-        format: { type: "json_schema", schema: expect.any(Object) },
+        format: { type: "json_schema", schema: zodOutputFormat(Schema).schema },
       },
     });
     // No thinking param, no fallbacks, and no SDK-side parse that would throw

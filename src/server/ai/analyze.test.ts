@@ -178,11 +178,14 @@ describe("analyzeCv", () => {
     expect(calls[0]?.signal).toBe(controller.signal);
   });
 
-  it("fails with cut_off when the reply hit max_tokens", async () => {
-    await expect(
-      run([{ text: janeText.slice(0, 200), stopReason: "max_tokens" }]),
-    ).rejects.toMatchObject({ name: "AppError", code: "cut_off" });
-  });
+  it.each(["max_tokens", "model_context_window_exceeded"])(
+    "fails with cut_off when the reply stopped at %s",
+    async (stopReason) => {
+      await expect(
+        run([{ text: janeText.slice(0, 200), stopReason }]),
+      ).rejects.toMatchObject({ name: "AppError", code: "cut_off" });
+    },
+  );
 
   it("fails with refused on a refusal and logs the category on the server only", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -196,11 +199,14 @@ describe("analyzeCv", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("cyber"));
   });
 
-  it("fails with ai_invalid when the schema was not enforced", async () => {
-    await expect(
-      run([{ text: "", stopReason: "schema_enforcement_failed" }]),
-    ).rejects.toMatchObject({ name: "AppError", code: "ai_invalid" });
-  });
+  it.each(["schema_enforcement_failed", "pause_turn"])(
+    "fails with ai_invalid on stop reason %s",
+    async (stopReason) => {
+      await expect(run([{ text: janeText, stopReason }])).rejects.toMatchObject(
+        { name: "AppError", code: "ai_invalid" },
+      );
+    },
+  );
 
   it("fails with ai_invalid on JSON that breaks the schema", async () => {
     const broken = JSON.stringify({ ...extraction, skills: "React" });

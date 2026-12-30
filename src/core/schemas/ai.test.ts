@@ -141,16 +141,19 @@ describe("ProfileDraftSchema", () => {
     expect(ProfileDraftSchema.safeParse(extractionJson).success).toBe(true);
   });
 
-  it("accepts null start dates and keeps the year bounds", () => {
+  it("accepts null start dates and out-of-range years", () => {
     const withNulls = structuredClone(extractionJson) as unknown as {
       experience: { start: string | null }[];
-      education: { startYear: number | null }[];
+      education: { startYear: number | null; endYear: number | null }[];
     };
     withNulls.experience[0]!.start = null;
     withNulls.education[0]!.startYear = null;
     expect(ProfileDraftSchema.safeParse(withNulls).success).toBe(true);
+    // The API does not enforce numeric bounds, so a typo such as 2201 must
+    // not make the whole extraction invalid; draftToInput drops it.
     withNulls.education[0]!.startYear = 1899;
-    expect(ProfileDraftSchema.safeParse(withNulls).success).toBe(false);
+    withNulls.education[0]!.endYear = 2201;
+    expect(ProfileDraftSchema.safeParse(withNulls).success).toBe(true);
   });
 
   it("keeps the key order", () => {
@@ -203,6 +206,19 @@ describe("draftToInput", () => {
     expect(content.experience[1]!.start).toBeNull();
     expect(content.education[0]!.startYear).toBeNull();
     expect(ProfileContentSchema.safeParse(content).success).toBe(true);
+  });
+
+  it("turns a year outside 1900–2100 into null", () => {
+    const input = ProfileDraftSchema.parse({
+      ...structuredClone(extractionJson),
+      education: [
+        { degree: "A", institution: "B", startYear: 2201, endYear: 1899 },
+        { degree: "C", institution: "D", startYear: 1900, endYear: 2100 },
+      ],
+    });
+    const { education } = draftToInput(input).content;
+    expect(education[0]).toMatchObject({ startYear: null, endYear: null });
+    expect(education[1]).toMatchObject({ startYear: 1900, endYear: 2100 });
   });
 
   const job = (change: Partial<ProfileDraft["experience"][number]>) => {

@@ -11,7 +11,7 @@ Rules:
 - Keep proper names (tools, certifications, licences, products, organisations, places) exactly as written.
 - When a value is unknown or the CV does not state it, use "" for text and [] for lists. Use null for a year that is not stated.
 - Write dates as YYYY-MM. When the CV gives only a year for a date, use "".
-- Experience: one entry per role, newest first as in the CV. Copy each bullet or line of the role as its own entry in "bullets".
+- Experience: one entry per role, in the order the CV lists them. Copy each bullet or line of the role as its own entry in "bullets".
 - Set "current": true only when the CV says the role is ongoing (for example "present", "current", "now", "atual", "atualmente", "actualidad"). Then set "end" to "".
 - When a role has no end date and nothing says it is ongoing, set "current": false and "end": "".
 - When the start of a role is unknown, set "start" to "".

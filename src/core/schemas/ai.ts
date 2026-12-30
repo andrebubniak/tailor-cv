@@ -12,9 +12,10 @@ import {
 
 // Call 1 — profile extraction. No ids; unknown text fields are "", unknown
 // start dates are null (never invented).
-// Bounded like the profile's years (a bare z.int() would put ±2^53 into the
-// schema Claude sees).
-const year = z.int().min(1900).max(2100);
+// Plain ints: the API does not enforce numeric bounds, so a bound here would
+// turn a typo such as 2201 into an invalid extraction. draftToInput drops
+// years outside the profile's range instead.
+const year = z.int();
 export const ProfileDraftSchema = z.object({
   contact: z.object({
     fullName: z.string(),
@@ -59,6 +60,8 @@ export const ProfileDraftSchema = z.object({
 export type ProfileDraft = z.infer<typeof ProfileDraftSchema>;
 
 const isYearMonth = (value: string) => YearMonthSchema.safeParse(value).success;
+const inRange = (value: number | null) =>
+  value !== null && value >= 1900 && value <= 2100 ? value : null;
 
 /** Turns an extraction draft into review-form input; `ensureIds` assigns the ids. */
 export function draftToInput(draft: ProfileDraft): {
@@ -95,7 +98,11 @@ export function draftToInput(draft: ProfileDraft): {
         ...item,
         description: { text: description },
       })),
-      education: draft.education.map((item) => ({ ...item })),
+      education: draft.education.map(({ startYear, endYear, ...item }) => ({
+        ...item,
+        startYear: inRange(startYear),
+        endYear: inRange(endYear),
+      })),
       skills: draft.skills.map((name) => ({ name })),
     },
   };
