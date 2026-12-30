@@ -12,9 +12,11 @@ import type { UploadKind } from "@/core/files";
 // pattern before it becomes part of a path.
 
 export const PENDING_KEY = /^[0-9a-f-]{36}\.(pdf|docx)$/;
+const UUID_SOURCE =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const UUID = new RegExp(`^${UUID_SOURCE}$`);
 // A stored file is named after its profile: <profile uuid>.<ext>.
-const FINAL_KEY = /^[0-9a-f-]{36}\.(pdf|docx)$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const FINAL_KEY = new RegExp(`^${UUID_SOURCE}\\.(pdf|docx)$`);
 
 const PENDING_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -25,15 +27,29 @@ function check(value: string, pattern: RegExp): void {
 const hasCode = (error: unknown, ...codes: string[]) =>
   codes.includes((error as NodeJS.ErrnoException).code ?? "");
 
-// Windows can refuse to rename over an existing file. The target is removed
-// only then, so a missing source never costs the old file.
+// Windows can refuse to rename over an existing file. The old file is then set
+// aside under a backup name, and put back if the move still fails.
 async function move(from: string, to: string): Promise<void> {
   try {
     await fs.rename(from, to);
   } catch (error) {
     if (!hasCode(error, "EPERM", "EEXIST")) throw error;
-    await fs.rm(to, { force: true });
-    await fs.rename(from, to);
+    const backup = `${to}.bak-${crypto.randomUUID()}`;
+    try {
+      await fs.rename(to, backup);
+    } catch (backupError) {
+      // No old file, so it was not what blocked the move.
+      if (hasCode(backupError, "ENOENT")) throw error;
+      throw backupError;
+    }
+    try {
+      await fs.rename(from, to);
+    } catch (retryError) {
+      await fs.rename(backup, to);
+      throw retryError;
+    }
+    // The move is done; a leftover backup is harmless.
+    await fs.rm(backup, { force: true }).catch(() => {});
   }
 }
 
@@ -71,7 +87,12 @@ export function createFileStore(
     ): Promise<string> {
       check(key, PENDING_KEY);
       check(profileId, UUID);
-      if (previousKey !== null) check(previousKey, FINAL_KEY);
+      if (previousKey !== null) {
+        check(previousKey, FINAL_KEY);
+        if (!previousKey.startsWith(`${profileId}.`)) {
+          throw new AppError("invalid_input");
+        }
+      }
 
       const finalKey = `${profileId}${path.extname(key)}`;
       try {
@@ -81,7 +102,8 @@ export function createFileStore(
         throw error;
       }
       if (previousKey !== null && previousKey !== finalKey) {
-        await remove(previousKey);
+        // Best effort: the new file is already in place.
+        await remove(previousKey).catch(() => {});
       }
       return finalKey;
     },
@@ -101,8 +123,9 @@ export function createFileStore(
       for (const name of names.filter((name) => PENDING_KEY.test(name))) {
         const file = path.join(pendingDir, name);
         try {
-          const { mtimeMs } = await fs.stat(file);
-          if (now - mtimeMs <= PENDING_MAX_AGE_MS) continue;
+          const stats = await fs.lstat(file);
+          if (!stats.isFile()) continue;
+          if (now - stats.mtimeMs <= PENDING_MAX_AGE_MS) continue;
           await fs.unlink(file);
           deleted += 1;
         } catch (error) {
