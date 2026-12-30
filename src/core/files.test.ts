@@ -57,6 +57,14 @@ describe("validateUpload", () => {
     ["a .docx declared as PDF", { ...docx, type: PDF_MIME }],
     ["a .pdf declared as DOCX", { ...pdf, type: DOCX_MIME }],
     ["a .pdf declared as text", { ...pdf, type: "text/plain" }],
+    [
+      "a text file named .pdf, with no MIME type",
+      { ...pdf, type: "", head: headOf("text-renamed.pdf") },
+    ],
+    [
+      "a PDF named .docx, with no MIME type",
+      { ...docx, type: "", head: pdfHead },
+    ],
     ["a .txt file", { ...pdf, name: "cv.txt", type: "text/plain" }],
     ["a .txt file with a PDF inside", { ...pdf, name: "cv.txt", type: "" }],
     ["a name without an extension", { ...pdf, name: "pdf" }],
