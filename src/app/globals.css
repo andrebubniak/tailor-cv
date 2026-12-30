@@ -1,26 +1,64 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Plum & Sage design tokens. Light theme only. */
+@theme {
+  --color-primary: #4f2a5e;
+  --color-primary-subtle: #f0e8f3;
+  --color-secondary: #344b3b;
+  --color-secondary-subtle: #e7f0e9;
+  --color-ink: #1a161c;
+  --color-ink-muted: #4d4652;
+  --color-border: #827a87;
+  /* Decorative only: too light to mark a control. */
+  --color-divider: #e0dce3;
+  --color-background: #f8f7f9;
+  --color-surface: #ffffff;
+  --color-on-primary: #ffffff;
+  --color-success: #135131;
+  --color-success-subtle: #e3f2e8;
+  --color-warning: #613b00;
+  --color-warning-subtle: #fbefd9;
+  --color-danger: #79131a;
+  --color-danger-subtle: #fbe7e7;
+
+  --text-title-xl: 1.75rem;
+  --text-title-xl--line-height: 2.125rem;
+  --text-title-xl--font-weight: 700;
+  --text-title-l: 1.375rem;
+  --text-title-l--line-height: 1.75rem;
+  --text-title-l--font-weight: 600;
+  --text-title-m: 1.125rem;
+  --text-title-m--line-height: 1.5rem;
+  --text-title-m--font-weight: 600;
+  --text-title-s: 1rem;
+  --text-title-s--line-height: 1.375rem;
+  --text-title-s--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+  --text-body-s: 0.875rem;
+  --text-body-s--line-height: 1.25rem;
+  --text-body-s--font-weight: 400;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.125rem;
+  --text-label--font-weight: 600;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+  --text-score: 2.5rem;
+  --text-score--line-height: 2.75rem;
+  --text-score--font-weight: 700;
 }
 
+/* `inline` because these point at the variables next/font sets on <html>. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-logo: var(--font-libre-baskerville), ui-serif, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
