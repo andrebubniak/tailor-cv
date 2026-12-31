@@ -24,6 +24,35 @@
       "strong": "Forte",
       "good": "Bom",
       "needsWork": "Precisa melhorar"
+    },
+    "score": "{score} / 100 · {label}",
+    "scoreLabels": {
+      "strong": "Ótima compatibilidade",
+      "good": "Boa",
+      "needsWork": "Precisa melhorar"
+    },
+    "breakdown": {
+      "keywords": "{matched} de {total} palavras-chave da vaga encontradas",
+      "noKeywords": "Nenhuma palavra-chave encontrada na descrição da vaga",
+      "sectionsAll": "Todas as seções padrão de CV encontradas",
+      "sectionsMissing": "Faltando: {sections}",
+      "sectionNames": {
+        "contact": "Contato",
+        "summary": "Resumo",
+        "experience": "Experiência",
+        "skills": "Habilidades",
+        "education": "Formação"
+      },
+      "formatOk": "Uma coluna, sem tabelas nem imagens",
+      "formatRules": {
+        "layout": "O layout não é de uma coluna",
+        "startDates": "Um cargo não tem data de início",
+        "bulletLength": "Um tópico tem mais de 400 caracteres",
+        "wordCount": "O CV não tem entre 250 e 1.000 palavras",
+        "emptySections": "Uma seção está vazia"
+      },
+      "missingKeywords": "Palavras-chave ausentes: {terms}",
+      "noMissingKeywords": "Todas as palavras-chave da vaga estão no CV"
     }
   },
   "stepper": {
@@ -57,6 +86,23 @@
       "skills": {
         "label": "Habilidades",
         "detail": "{count, plural, =0 {# habilidades encontradas} one {# habilidade encontrada} other {# habilidades encontradas}}"
+      }
+    },
+    "generate": {
+      "keywords": {
+        "label": "Lendo a descrição da vaga",
+        "detail": "{count, plural, =0 {# requisitos encontrados} one {# requisito encontrado} other {# requisitos encontrados}}"
+      },
+      "requirements": {
+        "label": "Comparando com seu perfil",
+        "detail": "Perfil: {profileName}"
+      },
+      "write": {
+        "label": "Escrevendo o CV personalizado",
+        "detail": "Só fatos do seu perfil"
+      },
+      "score": {
+        "label": "Calculando a pontuação ATS"
       }
     }
   },
@@ -240,5 +286,83 @@
     "date": "Escolha o mês e digite um ano de 1900 a 2100, ou deixe os dois em branco.",
     "year": "Digite um ano com 4 dígitos, de 1900 a 2100, ou deixe em branco.",
     "invalid": "Isto não é válido. Confira."
+  },
+  "newCv": {
+    "title": "Novo CV",
+    "steps": {
+      "job": "Dados da vaga",
+      "generating": "Gerando",
+      "results": "Resultado"
+    },
+    "headings": {
+      "job": "Adapte um CV a uma vaga",
+      "generating": "Gerando seu CV"
+    },
+    "form": {
+      "profileLegend": "1. Escolha um perfil",
+      "profileOption": "{name} — {meta}",
+      "profileMeta": "{tagline} · {skills}",
+      "skills": "{count, plural, =0 {# habilidades} one {# habilidade} other {# habilidades}}",
+      "profileRequired": "Escolha um perfil.",
+      "descriptionLabel": "2. Cole a descrição da vaga",
+      "counter": "{count, number} / {max, number} caracteres",
+      "descriptionTooShort": "Cole pelo menos 50 caracteres da descrição da vaga.",
+      "descriptionTooLong": "A descrição da vaga tem mais de 20.000 caracteres. Encurte o texto.",
+      "generate": "Gerar CV"
+    },
+    "empty": {
+      "title": "Crie um perfil primeiro",
+      "text": "Um CV é adaptado a partir de um dos seus perfis. Comece um a partir do CV que você tem hoje.",
+      "action": "Novo perfil"
+    }
+  },
+  "generate": {
+    "intro": "Mantenha esta página aberta. Nada é salvo até você escolher Salvar em Meus CVs.",
+    "violations": "Regras que o CV violou:",
+    "retry": "Tentar de novo",
+    "back": "Voltar aos dados da vaga"
+  },
+  "results": {
+    "heading": "{title} · {company}",
+    "companyNotStated": "Empresa não informada",
+    "locationNotStated": "Local não informado",
+    "meta": "{location} · Perfil: {profile}",
+    "metaSaved": "{location} · Perfil: {profile} · Criado em {date}",
+    "download": "Baixar PDF",
+    "downloading": "Baixando…",
+    "save": "Salvar em Meus CVs",
+    "saving": "Salvando…",
+    "edit": {
+      "open": "Editar dados da vaga",
+      "title": "Dados da vaga",
+      "jobTitle": "Cargo",
+      "company": "Empresa",
+      "location": "Local",
+      "notStatedHint": "Deixe vazio se a descrição da vaga não informar.",
+      "titleRequired": "Informe o cargo.",
+      "done": "Concluir",
+      "cancel": "Cancelar"
+    },
+    "ats": {
+      "title": "Pontuação ATS",
+      "keywords": "Palavras-chave",
+      "sections": "Seções",
+      "format": "Formato",
+      "missing": "Palavras-chave ausentes"
+    },
+    "requirements": {
+      "title": "Requisitos",
+      "found": "{count, plural, =0 {# requisitos encontrados} one {# requisito encontrado} other {# requisitos encontrados}} na descrição da vaga."
+    },
+    "gaps": {
+      "title": "Análise de lacunas",
+      "empty": "Nenhum requisito encontrado na descrição da vaga."
+    },
+    "preview": {
+      "title": "CV personalizado",
+      "legend": "Linhas reescritas para esta vaga",
+      "rewritten": "Reescrita para esta vaga"
+    },
+    "aiWarning": "A IA pode errar. Revise cada linha antes de enviar este CV."
   }
 }

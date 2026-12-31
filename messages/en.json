@@ -24,6 +24,35 @@
       "strong": "Strong",
       "good": "Good",
       "needsWork": "Needs work"
+    },
+    "score": "{score} / 100 · {label}",
+    "scoreLabels": {
+      "strong": "Strong match",
+      "good": "Good",
+      "needsWork": "Needs work"
+    },
+    "breakdown": {
+      "keywords": "{matched} of {total} job keywords found",
+      "noKeywords": "No keywords found in the job description",
+      "sectionsAll": "All standard CV sections found",
+      "sectionsMissing": "Missing: {sections}",
+      "sectionNames": {
+        "contact": "Contact",
+        "summary": "Summary",
+        "experience": "Experience",
+        "skills": "Skills",
+        "education": "Education"
+      },
+      "formatOk": "Single column, no tables or images",
+      "formatRules": {
+        "layout": "The layout is not a single column",
+        "startDates": "A job has no start date",
+        "bulletLength": "A bullet is longer than 400 characters",
+        "wordCount": "The CV is not between 250 and 1,000 words",
+        "emptySections": "A section is empty"
+      },
+      "missingKeywords": "Missing keywords: {terms}",
+      "noMissingKeywords": "Every job keyword is in the CV"
     }
   },
   "stepper": {
@@ -57,6 +86,23 @@
       "skills": {
         "label": "Skills",
         "detail": "{count, plural, one {# skill found} other {# skills found}}"
+      }
+    },
+    "generate": {
+      "keywords": {
+        "label": "Reading the job description",
+        "detail": "{count, plural, one {# requirement found} other {# requirements found}}"
+      },
+      "requirements": {
+        "label": "Matching with your profile",
+        "detail": "Profile: {profileName}"
+      },
+      "write": {
+        "label": "Writing the tailored CV",
+        "detail": "Only facts from your profile"
+      },
+      "score": {
+        "label": "Checking the ATS score"
       }
     }
   },
@@ -240,5 +286,83 @@
     "date": "Choose the month and type a year from 1900 to 2100, or leave both empty.",
     "year": "Type a 4-digit year from 1900 to 2100, or leave it empty.",
     "invalid": "This isn't valid. Check it."
+  },
+  "newCv": {
+    "title": "New CV",
+    "steps": {
+      "job": "Job details",
+      "generating": "Generating",
+      "results": "Results"
+    },
+    "headings": {
+      "job": "Tailor a CV to a job",
+      "generating": "Generating your CV"
+    },
+    "form": {
+      "profileLegend": "1. Choose a profile",
+      "profileOption": "{name} — {meta}",
+      "profileMeta": "{tagline} · {skills}",
+      "skills": "{count, plural, one {# skill} other {# skills}}",
+      "profileRequired": "Choose a profile.",
+      "descriptionLabel": "2. Paste the job description",
+      "counter": "{count, number} / {max, number} characters",
+      "descriptionTooShort": "Paste at least 50 characters of the job description.",
+      "descriptionTooLong": "The job description is longer than 20,000 characters. Shorten it.",
+      "generate": "Generate CV"
+    },
+    "empty": {
+      "title": "Create a profile first",
+      "text": "A CV is tailored from one of your profiles. Start one from the CV you have now.",
+      "action": "New profile"
+    }
+  },
+  "generate": {
+    "intro": "Keep this page open. Nothing is saved until you choose Save to My CVs.",
+    "violations": "Rules the CV broke:",
+    "retry": "Try again",
+    "back": "Back to job details"
+  },
+  "results": {
+    "heading": "{title} · {company}",
+    "companyNotStated": "Company not stated",
+    "locationNotStated": "Location not stated",
+    "meta": "{location} · Profile: {profile}",
+    "metaSaved": "{location} · Profile: {profile} · Created {date}",
+    "download": "Download PDF",
+    "downloading": "Downloading…",
+    "save": "Save to My CVs",
+    "saving": "Saving…",
+    "edit": {
+      "open": "Edit job details",
+      "title": "Job details",
+      "jobTitle": "Job title",
+      "company": "Company",
+      "location": "Location",
+      "notStatedHint": "Leave empty if the job description doesn't say.",
+      "titleRequired": "Enter a job title.",
+      "done": "Done",
+      "cancel": "Cancel"
+    },
+    "ats": {
+      "title": "ATS score",
+      "keywords": "Keywords",
+      "sections": "Sections",
+      "format": "Format",
+      "missing": "Missing keywords"
+    },
+    "requirements": {
+      "title": "Requirements",
+      "found": "{count, plural, one {# requirement found} other {# requirements found}} in the job description."
+    },
+    "gaps": {
+      "title": "Gap analysis",
+      "empty": "No requirements found in the job description."
+    },
+    "preview": {
+      "title": "Tailored CV",
+      "legend": "Lines rewritten for this job",
+      "rewritten": "Rewritten for this job"
+    },
+    "aiWarning": "AI can make mistakes. Review every line before you send this CV."
   }
 }
