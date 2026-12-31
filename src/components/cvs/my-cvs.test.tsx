@@ -226,15 +226,21 @@ describe("CvsOverview", () => {
 
     expect(screen.getByText("0 tailored CVs")).toBeVisible();
     expect(screen.queryByRole("list", { name: "My CVs" })).toBeNull();
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "No saved CVs yet",
+    });
+    expect(heading).toBeVisible();
+    // The empty state is the card that holds its heading.
+    const emptyState = heading.parentElement!;
     expect(
-      screen.getByRole("heading", { level: 2, name: "No saved CVs yet" }),
+      within(emptyState).getByText(
+        "Tailor a CV to a job, then save it to find it here.",
+      ),
     ).toBeVisible();
     expect(
-      screen.getByText("Tailor a CV to a job, then save it to find it here."),
-    ).toBeVisible();
-    const links = screen.getAllByRole("link", { name: "New CV" });
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) expect(link).toHaveAttribute("href", "/cvs/new");
+      within(emptyState).getByRole("link", { name: "New CV" }),
+    ).toHaveAttribute("href", "/cvs/new");
   });
 
   it("is translated into Portuguese, with the zero form", () => {
