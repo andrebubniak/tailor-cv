@@ -382,5 +382,10 @@
     "deleteDescription": "This saved CV will be deleted. Your profile is not affected.",
     "deleteConfirm": "Delete",
     "deleting": "Deleting…"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page doesn’t exist, or what it showed was deleted.",
+    "back": "Go to Profiles"
   }
 }

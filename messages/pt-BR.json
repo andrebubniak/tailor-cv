@@ -382,5 +382,10 @@
     "deleteDescription": "Este CV salvo será excluído. Seu perfil não será afetado.",
     "deleteConfirm": "Excluir",
     "deleting": "Excluindo…"
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "text": "Esta página não existe, ou o que ela mostrava foi excluído.",
+    "back": "Ir para Perfis"
   }
 }
