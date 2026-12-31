@@ -364,5 +364,23 @@
       "rewritten": "Rewritten for this job"
     },
     "aiWarning": "AI can make mistakes. Review every line before you send this CV."
+  },
+  "myCvs": {
+    "title": "My CVs",
+    "subtitle": "{count, plural, one {# tailored CV} other {# tailored CVs}}",
+    "newCv": "New CV",
+    "jobMeta": "{company} · {location}",
+    "profileMeta": "{profile} profile · {date}",
+    "empty": {
+      "title": "No saved CVs yet",
+      "text": "Tailor a CV to a job, then save it to find it here."
+    }
+  },
+  "cvDetail": {
+    "delete": "Delete CV",
+    "deleteTitle": "Delete “{heading}”?",
+    "deleteDescription": "This saved CV will be deleted. Your profile is not affected.",
+    "deleteConfirm": "Delete",
+    "deleting": "Deleting…"
   }
 }

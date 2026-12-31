@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
   useEffect,
   useId,
@@ -35,6 +35,7 @@ import { GapList } from "./gap-list";
 import { JobDetailsEditor } from "./job-details-editor";
 import { useJobText } from "./job-heading";
 import { RequirementsCard } from "./requirements-card";
+import { useSavedDate } from "./saved-date";
 
 type Common = {
   /**
@@ -59,6 +60,8 @@ export type ResultsViewProps = Common &
         /** The saved CV, for its PDF route. */
         cvId: string;
         createdAt: Date;
+        /** The reference time for whether "Created <date>" needs its year. */
+        now: Date;
         /** More actions next to Download PDF, e.g. Delete CV. */
         actions?: ReactNode;
       }
@@ -73,7 +76,7 @@ type Busy = "save" | "download" | null;
 export function ResultsView(props: ResultsViewProps) {
   const { snapshot, headingRef, mode } = props;
   const t = useTranslations("results");
-  const format = useFormatter();
+  const savedDate = useSavedDate();
   const jobText = useJobText();
   const errorMessage = useErrorMessage();
   const router = useRouter();
@@ -174,7 +177,7 @@ export function ResultsView(props: ResultsViewProps) {
       ? t("metaSaved", {
           location,
           profile: snapshot.profileName,
-          date: format.dateTime(props.createdAt, { dateStyle: "medium" }),
+          date: savedDate(props.createdAt, props.now),
         })
       : t("meta", { location, profile: snapshot.profileName });
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 
 import { AppError } from "@/core/errors";
@@ -86,4 +86,26 @@ export async function saveCv(input: SaveCvInput): Promise<SaveCvResult> {
 
   revalidatePath("/cvs");
   redirect(`/cvs/${id}`);
+}
+
+/**
+ * Deletes a saved CV and goes to My CVs. Its profile is not touched. An id
+ * that is not a UUID is AppError("not_found"); a CV that is already gone
+ * counts as deleted.
+ */
+export async function deleteCv(id: string): Promise<void> {
+  if (!z.uuid().safeParse(id).success) throw new AppError("not_found");
+
+  try {
+    await cvs.remove(id);
+  } catch (error) {
+    if (!(error instanceof AppError && error.code === "not_found")) {
+      console.error(`deleteCv: delete failed (${errorName(error)})`);
+      throw new Error("deleteCv failed");
+    }
+  }
+
+  revalidatePath("/cvs");
+  // Replace: Back must not return to the deleted CV's page.
+  redirect("/cvs", RedirectType.replace);
 }

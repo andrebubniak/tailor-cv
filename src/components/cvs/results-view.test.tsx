@@ -534,14 +534,13 @@ describe("ResultsView", () => {
           mode="saved"
           cvId="5b2f0f6e-3c1d-4e8a-9b7c-2d4e6f8a0b1c"
           createdAt={new Date("2026-10-30T12:00:00Z")}
+          now={new Date("2026-12-31T12:00:00Z")}
           actions={<button type="button">Delete CV</button>}
         />,
       );
 
       expect(
-        screen.getByText(
-          "Springfield · Profile: Nursing · Created Oct 30, 2026",
-        ),
+        screen.getByText("Springfield · Profile: Nursing · Created Oct 30"),
       ).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Save to My CVs" }),
@@ -578,6 +577,7 @@ describe("ResultsView", () => {
         mode="saved"
         cvId="7c3e1a2b-4d5f-4a6b-8c7d-9e0f1a2b3c4d"
         createdAt={new Date("2026-11-02T09:00:00Z")}
+        now={new Date("2027-01-05T09:00:00Z")}
       />,
     );
 
@@ -591,6 +591,10 @@ describe("ResultsView", () => {
       within(region(en.results.preview.title)).getByText("Jane Example"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeEnabled();
+    // Saved in another year than now: the year is shown.
+    expect(
+      screen.getByText("Remote · EU · Profile: Frontend · Created Nov 2, 2026"),
+    ).toBeInTheDocument();
   });
 
   it("is translated into Portuguese", () => {
