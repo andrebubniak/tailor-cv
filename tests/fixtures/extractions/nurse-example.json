@@ -1,0 +1,52 @@
+{
+  "contact": {
+    "fullName": "Maria Example",
+    "email": "maria@example.com",
+    "phone": "+1 555 0101",
+    "links": {
+      "linkedin": "",
+      "github": "",
+      "portfolio": ""
+    }
+  },
+  "tagline": "Registered Nurse",
+  "summary": "Registered nurse with 5 years of experience in medical-surgical and emergency care.",
+  "experience": [
+    {
+      "role": "Registered Nurse",
+      "company": "Example General Hospital",
+      "start": "2021-10",
+      "end": "",
+      "current": true,
+      "bullets": [
+        "Cared for 6 patients per shift on a 32-bed medical-surgical unit",
+        "Gave IV therapy and medication to post-operative patients",
+        "Trained 4 new nurses during their first month"
+      ]
+    },
+    {
+      "role": "Emergency Room Nurse",
+      "company": "Sample City Clinic",
+      "start": "2019-11",
+      "end": "2021-09",
+      "current": false,
+      "bullets": ["Triaged patients in a 20-bed emergency department"]
+    }
+  ],
+  "projects": [],
+  "education": [
+    {
+      "degree": "Bachelor of Science in Nursing",
+      "institution": "Example State University",
+      "startYear": 2015,
+      "endYear": 2019
+    }
+  ],
+  "skills": [
+    "Patient care",
+    "IV therapy",
+    "BLS certification",
+    "Triage",
+    "Medication administration"
+  ]
+}
