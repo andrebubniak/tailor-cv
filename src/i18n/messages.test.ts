@@ -35,6 +35,11 @@ describe("messages", () => {
     );
   });
 
+  it("asks for a year in the valid range in the date message", () => {
+    expect(en.validation.date).toContain("1900 to 2100");
+    expect(ptBR.validation.date).toContain("1900 a 2100");
+  });
+
   it("has no message for a code that does not exist", () => {
     expect(Object.keys(en.errors).sort()).toEqual([...ERROR_CODES].sort());
   });

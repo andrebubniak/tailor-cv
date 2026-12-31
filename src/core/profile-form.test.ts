@@ -68,6 +68,34 @@ describe("validateProfileForm", () => {
     });
   });
 
+  it.each(["0000-01", "9999-12", "1899-12", "2101-01"])(
+    "rejects the year of %s like education does (1900–2100)",
+    (date) => {
+      expect(
+        errorsOf(
+          form((c) => {
+            c.experience[0]!.start = date;
+            c.experience[1]!.end = date;
+          }),
+        ),
+      ).toEqual({
+        "content.experience.0.start": "validation.date",
+        "content.experience.1.end": "validation.date",
+      });
+    },
+  );
+
+  it("accepts the first and last years of the range", () => {
+    expect(
+      errorsOf(
+        form((c) => {
+          c.experience[0]!.start = "1900-01";
+          c.experience[1]!.end = "2100-12";
+        }),
+      ),
+    ).toEqual({});
+  });
+
   it("asks for an email that is missing rather than calling it invalid", () => {
     expect(errorsOf(form((c) => (c.contact.email = "")))).toEqual({
       "content.contact.email": "validation.required",

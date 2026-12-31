@@ -30,7 +30,11 @@ import { clearTables } from "./helpers";
 
 // The action builds its own file store; this one points it at a temp folder
 // and can make the move fail, as a full disk would.
-const storage = vi.hoisted(() => ({ root: "", failPromote: false }));
+const storage = vi.hoisted(() => ({
+  root: "",
+  failPromote: false,
+  failPendingCheck: false,
+}));
 vi.mock("@/server/files", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/server/files")>();
   return {
@@ -39,6 +43,10 @@ vi.mock("@/server/files", async (importOriginal) => {
       const store = original.createFileStore(storage.root);
       return {
         ...store,
+        hasPending: (key: string) =>
+          storage.failPendingCheck
+            ? Promise.reject(new Error("EACCES"))
+            : store.hasPending(key),
         promote: (...args: Parameters<typeof store.promote>) =>
           storage.failPromote
             ? Promise.reject(new Error("disk full"))
@@ -83,6 +91,7 @@ beforeEach(async () => {
   tmp = await fs.mkdtemp(path.join(os.tmpdir(), "tailor-cv-save-"));
   storage.root = path.join(tmp, "uploads");
   storage.failPromote = false;
+  storage.failPendingCheck = false;
   files = createFileStore(storage.root);
 });
 
@@ -200,6 +209,40 @@ describe("saveProfile — new profile", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["no name", undefined, "cv.pdf"],
+    ["a blank name", "   ", "cv.pdf"],
+    ["a Windows path", "C:\\fakepath\\Jane CV.pdf", "Jane CV.pdf"],
+    ["a relative path", "../../uploads/jane.pdf", "jane.pdf"],
+  ])(
+    "stores %s as a plain file name, never the pending key",
+    async (_, sourceFileName, stored) => {
+      const key = await upload("Jane's CV");
+      const result = await saveProfile(
+        form({
+          pendingFileKey: key,
+          ...(sourceFileName !== undefined && { sourceFileName }),
+        }),
+      );
+      if (!result.ok) throw new Error("not saved");
+      expect((await profiles.get(result.id))?.sourceFileName).toBe(stored);
+    },
+  );
+
+  it("returns unknown and saves nothing when the pending check fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const key = await upload("Jane's CV");
+    storage.failPendingCheck = true;
+
+    const result = await saveProfile(form({ pendingFileKey: key }));
+
+    expect(result).toEqual({ ok: false, code: "unknown", fieldErrors: {} });
+    expect(await profileCount()).toBe(0);
+    expect(error).toHaveBeenCalledWith(
+      "saveProfile: pending check failed (Error)",
+    );
+  });
+
   it("rolls the new profile back when the file cannot be moved", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const key = await upload("Jane's CV");
@@ -289,6 +332,21 @@ describe("saveProfile — existing profile", () => {
     });
     expect(await fs.readFile(storedPath(`${id}.pdf`), "utf8")).toBe("new CV");
     expect(await exists(storedPath(`${id}.docx`))).toBe(false);
+  });
+
+  it("keeps the previous file name when a new upload comes without one", async () => {
+    const id = await existing("docx");
+    const key = await upload("new CV", "pdf");
+
+    const result = await saveProfile(
+      form({ profileId: id, pendingFileKey: key }),
+    );
+
+    expect(result).toEqual({ ok: true, id });
+    expect(await profiles.get(id)).toMatchObject({
+      sourceFileName: "old.docx",
+      sourceFileKey: `${id}.pdf`,
+    });
   });
 
   it("restores the previous profile when the new file cannot be moved", async () => {

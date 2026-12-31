@@ -228,7 +228,7 @@
     "url": "Digite um endereço como exemplo.com/seu-nome.",
     "tooLong": "Este texto é longo demais. Encurte-o.",
     "tooMany": "Esta lista é longa demais. Remova alguns itens.",
-    "date": "Escolha o mês e digite um ano com 4 dígitos, ou deixe os dois em branco.",
+    "date": "Escolha o mês e digite um ano de 1900 a 2100, ou deixe os dois em branco.",
     "year": "Digite um ano com 4 dígitos, de 1900 a 2100, ou deixe em branco.",
     "invalid": "Isto não é válido. Confira."
   }

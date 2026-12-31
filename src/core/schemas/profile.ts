@@ -24,9 +24,18 @@ function isWebLink(value: string): boolean {
 }
 
 const link = text(300).refine(isWebLink, "Invalid URL").optional();
-const year = z.int().min(1900).max(2100);
+const MIN_YEAR = 1900;
+const MAX_YEAR = 2100;
+const year = z.int().min(MIN_YEAR).max(MAX_YEAR);
 
-export const YearMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+// "YYYY-MM", with the year in the same range as education years.
+export const YearMonthSchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+  .refine((value) => {
+    const y = Number(value.slice(0, 4));
+    return y >= MIN_YEAR && y <= MAX_YEAR;
+  });
 // An end date: "YYYY-MM", null for Present, or "" when the CV does not state
 // it. An unknown end is kept as unknown, never turned into a date or Present.
 const EndDateSchema = z.union([YearMonthSchema, z.literal("")]).nullable();

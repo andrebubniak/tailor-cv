@@ -228,7 +228,7 @@
     "url": "Enter a web address like example.com/your-name.",
     "tooLong": "This is too long. Shorten it.",
     "tooMany": "This list is too long. Remove some entries.",
-    "date": "Choose the month and type a 4-digit year, or leave both empty.",
+    "date": "Choose the month and type a year from 1900 to 2100, or leave both empty.",
     "year": "Type a 4-digit year from 1900 to 2100, or leave it empty.",
     "invalid": "This isn't valid. Check it."
   }

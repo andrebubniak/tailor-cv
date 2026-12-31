@@ -49,8 +49,16 @@ export async function saveProfile(
     valid.data;
 
   const files = createFileStore();
-  if (pendingFileKey !== undefined && !(await files.hasPending(pendingFileKey)))
-    return failure("invalid_input");
+  if (pendingFileKey !== undefined) {
+    try {
+      if (!(await files.hasPending(pendingFileKey))) {
+        return failure("invalid_input");
+      }
+    } catch (error) {
+      logFailure("pending check", error);
+      return failure("unknown");
+    }
+  }
 
   const data = { name, tagline, content: ensureIds(valid.data.content) };
 
@@ -79,7 +87,10 @@ export async function saveProfile(
       );
       const kind = path.extname(sourceFileKey).slice(1) as UploadKind;
       await profiles.setSourceFile(id, {
-        sourceFileName: (sourceFileName ?? "").trim() || pendingFileKey,
+        sourceFileName:
+          plainFileName(sourceFileName) ??
+          previous?.sourceFileName ??
+          `cv.${kind}`,
         sourceFileKey,
         sourceMimeType: mimeTypeOf(kind),
       });
@@ -92,6 +103,12 @@ export async function saveProfile(
 
   revalidatePath("/profiles");
   return { ok: true, id };
+}
+
+/** The name without any folders ("C:\fakepath\cv.pdf" → "cv.pdf"), if any. */
+function plainFileName(name: string | undefined): string | undefined {
+  const base = name?.split(/[\\/]/).at(-1)?.trim();
+  return base === undefined || base === "" ? undefined : base;
 }
 
 /** Deletes a profile just created, or puts back the one just updated. */
