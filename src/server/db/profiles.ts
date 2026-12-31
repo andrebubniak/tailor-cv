@@ -92,6 +92,24 @@ export async function update(id: string, data: ProfileWrite): Promise<void> {
     .catch(rethrowNotFound);
 }
 
+const SourceFileSchema = ProfileWriteSchema.pick({
+  sourceFileName: true,
+  sourceFileKey: true,
+  sourceMimeType: true,
+}).required();
+export type SourceFile = z.input<typeof SourceFileSchema>;
+
+/** Records the stored CV file of a profile, once it is in place. */
+export async function setSourceFile(
+  id: string,
+  file: SourceFile,
+): Promise<void> {
+  const valid = SourceFileSchema.parse(file);
+  await db.profile
+    .update({ where: { id }, data: valid, select: { id: true } })
+    .catch(rethrowNotFound);
+}
+
 /** Deletes the profile; its saved CVs stay, with profileId set to null. */
 export async function remove(
   id: string,

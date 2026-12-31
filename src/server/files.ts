@@ -80,6 +80,17 @@ export function createFileStore(
       }
     },
 
+    /** Whether `key` is well formed and names a file waiting in pending/. */
+    async hasPending(key: string): Promise<boolean> {
+      if (!PENDING_KEY.test(key)) return false;
+      try {
+        return (await fs.lstat(path.join(pendingDir, key))).isFile();
+      } catch (error) {
+        if (hasCode(error, "ENOENT", "ENOTDIR")) return false;
+        throw error;
+      }
+    },
+
     async promote(
       key: string,
       profileId: string,

@@ -489,6 +489,16 @@ describe("sourceTexts", () => {
     expect(sourceTexts(jane, "b1")).toBeUndefined();
   });
 
+  it("skips an end date the CV does not state", () => {
+    const profile = structuredClone(jane);
+    at(profile.experience, 1).end = "";
+    expect(sourceTexts(profile, "e2")).toEqual([
+      "IT Intern",
+      "Sample Labs",
+      "2022-01",
+    ]);
+  });
+
   it("skips missing dates and treats a null end as Present", () => {
     const profile = structuredClone(jane);
     at(profile.experience, 0).start = null;

@@ -198,6 +198,19 @@ describe("buildCvDocument", () => {
     expect(entries.map(({ dates }) => dates)).toEqual(["Present", "Feb 2023"]);
   });
 
+  it("shows only the start when the end is not stated", () => {
+    const profile = structuredClone(jane);
+    at(profile.experience, 1).end = "";
+    const entries = section(
+      buildCvDocument(profile, frontendEn, []),
+      "experience",
+    ).entries;
+    expect(entries.map(({ dates }) => dates)).toEqual([
+      "Mar 2023 – Present",
+      "Jan 2022",
+    ]);
+  });
+
   it.each([
     [null, 2022, " · 2022"],
     [2018, null, " · 2018"],

@@ -27,6 +27,9 @@ const link = text(300).refine(isWebLink, "Invalid URL").optional();
 const year = z.int().min(1900).max(2100);
 
 export const YearMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+// An end date: "YYYY-MM", null for Present, or "" when the CV does not state
+// it. An unknown end is kept as unknown, never turned into a date or Present.
+const EndDateSchema = z.union([YearMonthSchema, z.literal("")]).nullable();
 
 // The stored profile and the edit form differ only in how ids are validated.
 function contentSchema<Id extends z.ZodType<string | undefined>>(
@@ -47,7 +50,7 @@ function contentSchema<Id extends z.ZodType<string | undefined>>(
           role: text(120),
           company: text(120),
           start: YearMonthSchema.nullable(),
-          end: YearMonthSchema.nullable(),
+          end: EndDateSchema,
           bullets: z
             .array(
               z.object({ id: id(/^e[1-9]\d*b[1-9]\d*$/), text: text(400) }),
@@ -143,7 +146,10 @@ export const ProfileFormSchema = z.object({
   tagline: text(60),
   content: ProfileContentInputSchema,
   pendingFileKey: z.string().optional(),
+  /** The uploaded file's own name, shown on the profile; never a path. */
+  sourceFileName: z.string().max(255).optional(),
 });
+export type ProfileForm = z.input<typeof ProfileFormSchema>;
 
 // A deleted highest id may be reused: saved CVs keep a frozen snapshot of the profile.
 /**

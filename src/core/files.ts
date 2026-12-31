@@ -15,6 +15,9 @@ const KINDS: Record<UploadKind, { mime: string; signature: string }> = {
   },
 };
 
+/** The MIME type a stored file of this kind is recorded with. */
+export const mimeTypeOf = (kind: UploadKind): string => KINDS[kind].mime;
+
 const startsWith = (head: Uint8Array, signature: string) =>
   [...signature].every((char, index) => head[index] === char.charCodeAt(0));
 

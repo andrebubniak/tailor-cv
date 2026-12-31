@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useEffect, useReducer, useRef } from "react";
 
 import { useNdjsonRequest } from "@/components/stream/use-ndjson";
-import { Card } from "@/components/ui/card";
 import { Stepper } from "@/components/ui/stepper";
 import type { ErrorCode } from "@/core/errors";
 import type { ProfileDraftContent } from "@/core/schemas/profile";
@@ -15,6 +14,7 @@ import {
 } from "@/core/schemas/stream";
 
 import { AnalyzeStep } from "./analyze-step";
+import { ReviewForm } from "./review-form/review-form";
 import { UploadStep } from "./upload-step";
 
 /** What the analysis hands to the review step. Nothing is saved yet. */
@@ -48,7 +48,8 @@ export type WizardAction =
   | { type: "progress"; event: ProgressEvent }
   | { type: "failed"; code: ErrorCode }
   | { type: "analyzed"; result: AnalyzeResult }
-  | { type: "backToUpload" };
+  | { type: "backToUpload" }
+  | { type: "uploadDifferent"; profileName: string };
 
 const STEPS: WizardStep[] = ["upload", "analyze", "review"];
 
@@ -102,19 +103,15 @@ export function wizardReducer(
       return state.step === "analyze"
         ? { step: "upload", profileName: state.profileName }
         : state;
+    case "uploadDifferent":
+      // Drops the draft; keeps the name as typed in the review form.
+      return state.step === "review"
+        ? {
+            step: "upload",
+            profileName: action.profileName.trim() || state.draft.profileName,
+          }
+        : state;
   }
-}
-
-// PLACEHOLDER until the review form exists: it only proves the draft arrives.
-function ReviewPlaceholder({ draft }: { draft: AnalyzedDraft }) {
-  const t = useTranslations("newProfile.review");
-  return (
-    <Card>
-      <p className="bg-secondary-subtle text-body text-ink rounded-lg p-3">
-        {t("banner", { file: draft.sourceFileName })}
-      </p>
-    </Card>
-  );
 }
 
 /** The New profile flow: upload a CV, watch it being read, review the draft. */
@@ -209,7 +206,23 @@ export function ProfileWizard() {
           }}
         />
       )}
-      {state.step === "review" && <ReviewPlaceholder draft={state.draft} />}
+      {state.step === "review" && (
+        <ReviewForm
+          initial={{
+            name: state.draft.profileName,
+            tagline: state.draft.tagline,
+            content: state.draft.content,
+          }}
+          upload={{
+            pendingFileKey: state.draft.pendingFileKey,
+            sourceFileName: state.draft.sourceFileName,
+          }}
+          onUploadDifferent={(profileName) => {
+            if (latest.current.step !== "review") return;
+            dispatch({ type: "uploadDifferent", profileName });
+          }}
+        />
+      )}
     </div>
   );
 }

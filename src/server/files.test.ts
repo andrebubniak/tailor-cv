@@ -81,6 +81,31 @@ describe("savePending and readPending", () => {
   });
 });
 
+describe("hasPending", () => {
+  it("is true for a pending upload and false once it is gone", async () => {
+    const key = await store.savePending(bytes("Jane Example"), "pdf");
+    expect(await store.hasPending(key)).toBe(true);
+    await fs.rm(pendingPath(key));
+    expect(await store.hasPending(key)).toBe(false);
+    expect(await store.hasPending(MISSING_KEY)).toBe(false);
+  });
+
+  it.each(["../../.env", `../${MISSING_KEY}`, "", DASHES_KEY.slice(1)])(
+    "is false for the key %j, even with a file there",
+    async (key) => {
+      if (key !== "") await plant(path.resolve(root, "pending", key));
+      expect(await store.hasPending(key)).toBe(false);
+    },
+  );
+
+  it("is false for a folder with a pending name", async () => {
+    await fs.mkdir(path.join(root, "pending", MISSING_KEY), {
+      recursive: true,
+    });
+    expect(await store.hasPending(MISSING_KEY)).toBe(false);
+  });
+});
+
 describe("promote", () => {
   it("moves the pending file to the profile's name", async () => {
     const key = await store.savePending(bytes("first"), "pdf");

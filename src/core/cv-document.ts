@@ -122,7 +122,13 @@ export function buildCvDocument(
 
   const experience = pick(cv.experience, profile.experience)
     .map(([{ sourceId, bullets }, { role, company, start, end }]) => {
-      const until = end === null ? labels.present : formatCvDate(end, labels);
+      // A null end is Present; "" is an end the profile does not state.
+      const until =
+        end === null
+          ? labels.present
+          : end === ""
+            ? ""
+            : formatCvDate(end, labels);
       const from = start === null ? "" : formatCvDate(start, labels);
       return {
         title: join([role, company], " · "),

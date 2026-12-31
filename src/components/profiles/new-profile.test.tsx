@@ -9,16 +9,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NewProfilePage from "@/app/profiles/new/page";
 import { MAX_UPLOAD_BYTES } from "@/core/files";
+import { ProfileContentSchema } from "@/core/schemas/profile";
 import { AnalyzeEventSchema, type ProgressEvent } from "@/core/schemas/stream";
 
 import en from "../../../messages/en.json";
 import ptBR from "../../../messages/pt-BR.json";
 import nurse from "../../../tests/fixtures/nurse.profile.json";
 import { AnalyzeStep } from "./analyze-step";
+import { wizardReducer, type WizardState } from "./profile-wizard";
 import { UploadStep } from "./upload-step";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/app/actions/profiles", () => ({
+  saveProfile: vi.fn(async () => ({ ok: true, id: "saved-id" })),
+}));
 
 const PDF_MIME = "application/pdf";
 const NURSE_FILE = "nurse-example-cv.pdf";
+const PENDING_KEY = "0f8fad5b-d9cb-469f-a165-70867728950e.pdf";
 const nurseBytes = new Uint8Array(
   // From the repo root: under jsdom, import.meta.url is not a file URL.
   fs.readFileSync(path.resolve("tests/fixtures/files", NURSE_FILE)),
@@ -379,7 +388,7 @@ const resultEvent = AnalyzeEventSchema.parse({
   type: "result",
   tagline: "Medical-surgical and emergency care",
   content: nurse,
-  pendingFileKey: "0f8fad5b-d9cb-469f-a165-70867728950e.pdf",
+  pendingFileKey: PENDING_KEY,
   sourceFileName: NURSE_FILE,
 });
 
@@ -524,6 +533,48 @@ describe("New profile page", () => {
     expect(screen.queryByText(NURSE_FILE)).toBeNull();
   });
 
+  it("reviews the nurse draft and saves it with its pending file", async () => {
+    const user = setup();
+    await startAnalysis(user);
+    stream.send(resultEvent);
+    stream.end();
+
+    expect(
+      await screen.findByRole("textbox", { name: "Full name" }),
+    ).toHaveValue(nurse.contact.fullName);
+    expect(screen.getByRole("textbox", { name: "Tagline" })).toHaveValue(
+      "Medical-surgical and emergency care",
+    );
+    await user.click(screen.getByRole("button", { name: "Save profile" }));
+
+    const { saveProfile } = await import("@/app/actions/profiles");
+    expect(saveProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Nursing",
+        pendingFileKey: PENDING_KEY,
+        sourceFileName: NURSE_FILE,
+      }),
+    );
+    expect(push).toHaveBeenCalledWith("/profiles");
+  });
+
+  it("goes from review back to upload with Upload a different CV, keeping the name", async () => {
+    const user = setup();
+    await startAnalysis(user);
+    stream.send(resultEvent);
+    stream.end();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Upload a different CV" }),
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Upload your CV" }),
+    ).toHaveFocus();
+    expect(nameInput()).toHaveValue("Nursing");
+    expect(screen.queryByText(NURSE_FILE)).toBeNull();
+  });
+
   it("starts one request for a double submit", async () => {
     const user = setup();
     renderWithIntl(<NewProfilePage />);
@@ -604,5 +655,37 @@ describe("New profile page", () => {
       screen.getByRole("button", { name: "Analisar CV" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Etapa 1 de 3 · Envio")).toBeInTheDocument();
+  });
+});
+
+describe("wizardReducer uploadDifferent", () => {
+  const review: WizardState = {
+    step: "review",
+    draft: {
+      profileName: "Nursing",
+      tagline: "",
+      content: ProfileContentSchema.parse(nurse),
+      pendingFileKey: PENDING_KEY,
+      sourceFileName: NURSE_FILE,
+    },
+  };
+
+  it("drops the draft and keeps the name as typed", () => {
+    expect(
+      wizardReducer(review, { type: "uploadDifferent", profileName: "ER" }),
+    ).toEqual({ step: "upload", profileName: "ER" });
+  });
+
+  it("falls back to the first name when the typed one is blank", () => {
+    expect(
+      wizardReducer(review, { type: "uploadDifferent", profileName: "  " }),
+    ).toEqual({ step: "upload", profileName: "Nursing" });
+  });
+
+  it("is ignored outside the review step", () => {
+    const upload: WizardState = { step: "upload", profileName: "A" };
+    expect(
+      wizardReducer(upload, { type: "uploadDifferent", profileName: "B" }),
+    ).toBe(upload);
   });
 });

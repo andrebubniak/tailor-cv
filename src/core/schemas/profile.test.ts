@@ -50,6 +50,17 @@ describe("ProfileContentSchema", () => {
     expect(YearMonthSchema.safeParse("2023-00").success).toBe(false);
   });
 
+  it("accepts an end date the CV does not state, as an empty string", () => {
+    expect(accepts((c) => (c.experience[1]!.end = ""))).toBe(true);
+    expect(
+      ProfileContentInputSchema.safeParse({
+        ...janeInput(),
+        experience: [{ ...janeInput().experience[1]!, end: "" }],
+      }).success,
+    ).toBe(true);
+    expect(accepts((c) => (c.experience[1]!.end = "2023"))).toBe(false);
+  });
+
   it("requires a full name and a valid email", () => {
     expect(accepts((c) => Reflect.deleteProperty(c.contact, "email"))).toBe(
       false,
@@ -312,6 +323,11 @@ describe("ProfileFormSchema", () => {
         pendingFileKey: "upload-1",
       }),
     ).toBe(true);
+  });
+
+  it("accepts the source file name of a new upload", () => {
+    expect(ok({ ...form(), sourceFileName: "Jane CV.pdf" })).toBe(true);
+    expect(ok({ ...form(), sourceFileName: "a".repeat(256) })).toBe(false);
   });
 
   it("enforces name, tagline and profileId rules", () => {

@@ -113,6 +113,10 @@ function present<T>(value: T | null): value is T {
   return value !== null;
 }
 
+/** A start or end date that is stated: not null (unknown, or Present) or "". */
+const stated = (date: string | null): date is string =>
+  date !== null && date !== "";
+
 const numberKeys = (text: string) => extractNumbers(text).map(numberKey);
 
 function source(
@@ -133,7 +137,8 @@ function source(
  * The profile text each id stands for. An experience id covers its role,
  * company and dates (not its bullets); a project id its name and technologies
  * (not its description); an education id its degree, institution and years.
- * Missing dates are left out; a null end date means Present. An experience
+ * Missing dates are left out; a null end date means Present and an empty one
+ * is not stated. An experience
  * date sources its year only: a month ("2021-10") is not a count of anything.
  */
 export function indexSources(profile: ProfileContent): Map<string, Source> {
@@ -141,7 +146,7 @@ export function indexSources(profile: ProfileContent): Map<string, Source> {
   const { summary } = profile;
   sources.set(summary.id, source("summary", [summary.text]));
   for (const item of profile.experience) {
-    const dates = [item.start, item.end].filter(present);
+    const dates = [item.start, item.end].filter(stated);
     const years = dates.map((date) => date.slice(0, 4));
     sources.set(
       item.id,

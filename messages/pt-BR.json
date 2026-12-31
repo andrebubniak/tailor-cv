@@ -134,5 +134,102 @@
     "refused": "Não foi possível ler este CV.",
     "retry": "Tentar de novo",
     "back": "Voltar ao envio"
+  },
+  "profileForm": {
+    "save": "Salvar perfil",
+    "saving": "Salvando…",
+    "uploadDifferent": "Enviar outro currículo",
+    "errorSummary": {
+      "title": "{count, plural, one {# campo precisa da sua atenção} other {# campos precisam da sua atenção}}",
+      "form": "Perfil"
+    },
+    "item": {
+      "edit": "Editar {item}",
+      "done": "Concluir",
+      "deleteShort": "Excluir",
+      "delete": "Excluir {item}",
+      "hasErrors": "Tem campos a corrigir"
+    },
+    "dates": {
+      "start": "Início",
+      "end": "Fim",
+      "month": "Mês",
+      "year": "Ano",
+      "noMonth": "Não informado",
+      "present": "Atual",
+      "unknownHint": "Deixe em branco se o currículo não informar."
+    },
+    "tags": {
+      "add": "Adicionar",
+      "hint": "Pressione Enter para adicionar.",
+      "full": "Você pode adicionar no máximo {max}."
+    },
+    "basics": {
+      "title": "Dados básicos",
+      "fullName": "Nome completo",
+      "email": "E-mail",
+      "phone": "Telefone",
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "portfolio": "Portfólio",
+      "linkHint": "Opcional.",
+      "profileName": "Nome do perfil",
+      "profileNameHint": "Ajuda a diferenciar os perfis.",
+      "tagline": "Descrição curta",
+      "taglineHint": "Um rótulo curto só para você. Nunca aparece no currículo."
+    },
+    "summary": {
+      "title": "Resumo",
+      "label": "Resumo profissional"
+    },
+    "experience": {
+      "title": "Experiência",
+      "item": "Experiência {n}",
+      "empty": "Nenhuma experiência ainda.",
+      "add": "Adicionar experiência",
+      "role": "Cargo",
+      "company": "Empresa",
+      "bullets": "Tópicos",
+      "bullet": "Tópico {n}",
+      "addBullet": "Adicionar tópico",
+      "moveUp": "Mover tópico {n} para cima",
+      "moveDown": "Mover tópico {n} para baixo",
+      "removeBullet": "Remover tópico {n}"
+    },
+    "projects": {
+      "title": "Projetos",
+      "item": "Projeto {n}",
+      "empty": "Nenhum projeto ainda.",
+      "add": "Adicionar projeto",
+      "name": "Nome do projeto",
+      "technologies": "Ferramentas e tecnologias",
+      "addTechnology": "Adicionar uma ferramenta ou tecnologia",
+      "description": "Descrição"
+    },
+    "education": {
+      "title": "Formação",
+      "item": "Formação {n}",
+      "empty": "Nenhuma formação ainda.",
+      "add": "Adicionar formação",
+      "degree": "Curso ou diploma",
+      "institution": "Instituição",
+      "startYear": "Ano de início",
+      "endYear": "Ano de conclusão"
+    },
+    "skills": {
+      "title": "Habilidades",
+      "label": "Suas habilidades",
+      "add": "Adicionar uma habilidade"
+    }
+  },
+  "validation": {
+    "required": "Preencha este campo.",
+    "email": "Digite um e-mail como nome@exemplo.com.",
+    "url": "Digite um endereço como exemplo.com/seu-nome.",
+    "tooLong": "Este texto é longo demais. Encurte-o.",
+    "tooMany": "Esta lista é longa demais. Remova alguns itens.",
+    "date": "Escolha o mês e digite um ano com 4 dígitos, ou deixe os dois em branco.",
+    "year": "Digite um ano com 4 dígitos, de 1900 a 2100, ou deixe em branco.",
+    "invalid": "Isto não é válido. Confira."
   }
 }

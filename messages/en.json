@@ -134,5 +134,102 @@
     "refused": "It wasn't possible to read this CV.",
     "retry": "Try again",
     "back": "Back to upload"
+  },
+  "profileForm": {
+    "save": "Save profile",
+    "saving": "Saving…",
+    "uploadDifferent": "Upload a different CV",
+    "errorSummary": {
+      "title": "{count, plural, one {# field needs your attention} other {# fields need your attention}}",
+      "form": "Profile"
+    },
+    "item": {
+      "edit": "Edit {item}",
+      "done": "Done",
+      "deleteShort": "Delete",
+      "delete": "Delete {item}",
+      "hasErrors": "Has fields to fix"
+    },
+    "dates": {
+      "start": "Start",
+      "end": "End",
+      "month": "Month",
+      "year": "Year",
+      "noMonth": "Not stated",
+      "present": "Present",
+      "unknownHint": "Leave empty if your CV doesn't say."
+    },
+    "tags": {
+      "add": "Add",
+      "hint": "Press Enter to add.",
+      "full": "{max} is the most you can add."
+    },
+    "basics": {
+      "title": "Basics",
+      "fullName": "Full name",
+      "email": "Email",
+      "phone": "Phone",
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "portfolio": "Portfolio",
+      "linkHint": "Optional.",
+      "profileName": "Profile name",
+      "profileNameHint": "Helps you tell profiles apart.",
+      "tagline": "Tagline",
+      "taglineHint": "A short label for you. It never appears on a CV."
+    },
+    "summary": {
+      "title": "Summary",
+      "label": "Professional summary"
+    },
+    "experience": {
+      "title": "Experience",
+      "item": "Experience {n}",
+      "empty": "No experience yet.",
+      "add": "Add experience",
+      "role": "Role",
+      "company": "Company",
+      "bullets": "Bullet points",
+      "bullet": "Bullet {n}",
+      "addBullet": "Add bullet",
+      "moveUp": "Move bullet {n} up",
+      "moveDown": "Move bullet {n} down",
+      "removeBullet": "Remove bullet {n}"
+    },
+    "projects": {
+      "title": "Projects",
+      "item": "Project {n}",
+      "empty": "No projects yet.",
+      "add": "Add project",
+      "name": "Project name",
+      "technologies": "Tools & technologies",
+      "addTechnology": "Add a tool or technology",
+      "description": "Description"
+    },
+    "education": {
+      "title": "Education",
+      "item": "Education {n}",
+      "empty": "No education yet.",
+      "add": "Add education",
+      "degree": "Degree or course",
+      "institution": "Institution",
+      "startYear": "Start year",
+      "endYear": "End year"
+    },
+    "skills": {
+      "title": "Skills",
+      "label": "Your skills",
+      "add": "Add a skill"
+    }
+  },
+  "validation": {
+    "required": "Fill in this field.",
+    "email": "Enter an email address like name@example.com.",
+    "url": "Enter a web address like example.com/your-name.",
+    "tooLong": "This is too long. Shorten it.",
+    "tooMany": "This list is too long. Remove some entries.",
+    "date": "Choose the month and type a 4-digit year, or leave both empty.",
+    "year": "Type a 4-digit year from 1900 to 2100, or leave it empty.",
+    "invalid": "This isn't valid. Check it."
   }
 }

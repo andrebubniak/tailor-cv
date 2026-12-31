@@ -88,8 +88,8 @@ export function draftToInput(draft: ProfileDraft): {
           role,
           company,
           start: start !== null && isYearMonth(start) ? start : null,
-          // Ongoing only when the CV says so; an unknown end stays "" and the
-          // review form makes the owner choose (Save rejects "").
+          // Ongoing only when the CV says so; an unknown end stays "" (not
+          // stated), which the review form shows empty and Save accepts.
           end: current ? null : isYearMonth(end) ? end : "",
           bullets: bullets.map((text) => ({ text })),
         }),
