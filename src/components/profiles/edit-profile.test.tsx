@@ -412,6 +412,19 @@ describe("Edit profile — Delete profile", () => {
     expect(screen.queryByText("db down")).toBeNull();
   });
 
+  it("returns focus to the re-enabled Delete profile button when the delete fails", async () => {
+    const user = setup();
+    vi.mocked(deleteProfile).mockRejectedValue(new Error("db down"));
+    await openEditPage();
+
+    await user.click(deleteTrigger());
+    await user.click(within(dialog()).getByRole("button", { name: "Delete" }));
+
+    await screen.findByRole("alert");
+    await waitFor(() => expect(deleteTrigger()).toHaveFocus());
+    expect(deleteTrigger()).toBeEnabled();
+  });
+
   it("is translated", async () => {
     const user = setup();
     await openEditPage(nurseProfile(), "pt-BR");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { Button, type ButtonVariant } from "./button";
 
@@ -21,7 +21,8 @@ type ConfirmDialogProps = {
 
 /**
  * Native modal <dialog>: the browser traps focus and Esc closes it. Focus goes
- * back to the trigger, however it closes.
+ * back to the trigger, however it closes. If confirming disables the trigger
+ * and it is enabled again (the action failed), focus goes back to it then.
  */
 export function ConfirmDialog({
   title,
@@ -39,8 +40,19 @@ export function ConfirmDialog({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const descriptionId = useId();
+  // Set on confirm: the trigger is about to be disabled, which drops focus.
+  const refocusWhenEnabled = useRef(false);
+
+  useEffect(() => {
+    if (disabled || !refocusWhenEnabled.current) return;
+    refocusWhenEnabled.current = false;
+    // Only if focus was lost, not if the user has moved on.
+    const active = document.activeElement;
+    if (active === null || active === document.body) focusTrigger();
+  }, [disabled]);
 
   function open() {
+    refocusWhenEnabled.current = false;
     dialogRef.current?.showModal();
     // The safe choice gets focus first.
     cancelRef.current?.focus();
@@ -91,6 +103,7 @@ export function ConfirmDialog({
           <Button
             variant="danger"
             onClick={() => {
+              refocusWhenEnabled.current = true;
               onConfirm();
               close();
             }}

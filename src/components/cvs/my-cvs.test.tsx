@@ -424,6 +424,24 @@ describe("CvDetail: Delete CV", () => {
     expect(screen.getByRole("status")).toHaveTextContent("");
   });
 
+  it("returns focus to the re-enabled Delete CV button when the delete fails", async () => {
+    const user = userEvent.setup();
+    remove.mockRejectedValueOnce(new Error("deleteCv failed"));
+    renderDetail();
+
+    await user.click(screen.getByRole("button", { name: "Delete CV" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+
+    await screen.findByRole("alert");
+    const trigger = screen.getByRole("button", { name: "Delete CV" });
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(trigger).toBeEnabled();
+  });
+
   it("is translated into Portuguese", async () => {
     const user = userEvent.setup();
     renderDetail("pt-BR");
