@@ -21,8 +21,19 @@ import {
   type Created,
 } from "./helpers";
 
-/** The page as it is now fits the window and has no axe violations. */
-async function check(page: Page, label: string) {
+/** Any page title: the CV detail page is titled with the job's own title. */
+const ANY_TITLE = /^.+ · TailorCV$/;
+
+/**
+ * The page as it is now has its title, fits the window and has no axe
+ * violations. `title` is the page's own part of "<title> · TailorCV".
+ */
+async function check(page: Page, label: string, title: string | RegExp) {
+  // Next.js streams the <title> from generateMetadata into the page after
+  // the first HTML (and after a client navigation), so axe waits for it.
+  await expect(page, `title of ${label}`).toHaveTitle(
+    typeof title === "string" ? `${title} · TailorCV` : title,
+  );
   // Let fonts and layout settle before measuring.
   await page.evaluate(() => document.fonts.ready);
   await expectNoHorizontalScroll(page, label);
@@ -55,12 +66,12 @@ async function visitPagesAsFound(page: Page) {
   const profiles = await page
     .locator('main a[href^="/profiles/"]:not([href="/profiles/new"])')
     .count();
-  await check(page, "Profiles");
+  await check(page, "Profiles", "Profiles");
   await page.goto("/cvs");
   const cvs = await page
     .locator('main a[href^="/cvs/"]:not([href="/cvs/new"])')
     .count();
-  await check(page, "My CVs");
+  await check(page, "My CVs", "My CVs");
   if (profiles > 0 || cvs > 0) {
     // The run never empties the database, so say what this pass missed.
     test.info().annotations.push({
@@ -69,56 +80,56 @@ async function visitPagesAsFound(page: Page) {
     });
   }
   await page.goto("/cvs/new");
-  await check(page, "New CV");
+  await check(page, "New CV", "New CV");
   await page.goto("/no-such-page");
-  await check(page, "404");
+  await check(page, "404", "Page not found");
   await page.goto("/cvs/00000000-0000-4000-8000-000000000000");
-  await check(page, "CV not found");
+  await check(page, "CV not found", "Page not found");
 }
 
 async function visitProfilePages(page: Page, created: Created, name: string) {
   await page.goto("/profiles/new");
-  await check(page, "New profile, upload");
+  await check(page, "New profile, upload", "New profile");
   await page.getByRole("button", { name: "Analyze CV" }).click();
   await expect(page.getByText("Enter a profile name.")).toBeVisible();
-  await check(page, "New profile, upload errors");
+  await check(page, "New profile, upload errors", "New profile");
   await page.getByLabel("Profile name").fill("Checks");
   await page.getByLabel("Choose file").setInputFiles({
     name: "notes.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("plain text"),
   });
-  await check(page, "New profile, wrong file type");
+  await check(page, "New profile, wrong file type", "New profile");
 
   // The analyze step, held on its error so it can be scanned.
   await uploadCv(page, "Checks", "zip-renamed.docx");
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-  await check(page, "New profile, analyze error");
+  await check(page, "New profile, analyze error", "New profile");
 
   await uploadCv(page, name, "jane-example-cv.pdf");
   await expect(page.getByText("We filled this from")).toBeVisible();
-  await check(page, "New profile, review");
+  await check(page, "New profile, review", "New profile");
   await page
     .getByRole("button", { name: "Edit Software Developer · Example Corp" })
     .click();
-  await check(page, "New profile, review with an open item");
+  await check(page, "New profile, review with an open item", "New profile");
   await page.getByRole("button", { name: "Done" }).first().click();
   const profileId = await saveReviewedProfile(page, name, created);
-  await check(page, "Profiles, one profile");
+  await check(page, "Profiles, one profile", "Profiles");
 
   await profileLink(page, profileId).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Edit profile",
   );
-  await check(page, "Edit profile");
+  await check(page, "Edit profile", `Edit ${name}`);
   await page.getByLabel("Full name").fill("");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Fill in this field.").first()).toBeVisible();
-  await check(page, "Edit profile, errors");
+  await check(page, "Edit profile, errors", `Edit ${name}`);
   await page.reload();
   await page.getByRole("button", { name: "Delete profile" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await check(page, "Edit profile, delete dialog");
+  await check(page, "Edit profile, delete dialog", `Edit ${name}`);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   return profileId;
@@ -131,12 +142,12 @@ async function visitCvPages(
   profileId: string,
 ) {
   await page.goto("/cvs/new");
-  await check(page, "New CV, job details");
+  await check(page, "New CV, job details", "New CV");
   await page.getByRole("button", { name: "Generate CV" }).click();
   await expect(
     page.getByText("Paste at least 50 characters of the job description."),
   ).toBeVisible();
-  await check(page, "New CV, job details errors");
+  await check(page, "New CV, job details errors", "New CV");
 
   // The generating step, held on its error: no fixture matches this job.
   await startCv(
@@ -147,27 +158,27 @@ async function visitCvPages(
   await expect(
     page.getByRole("button", { name: "Back to job details" }),
   ).toBeVisible();
-  await check(page, "New CV, generating error");
+  await check(page, "New CV, generating error", "New CV");
 
   await startCv(page, name, jobDescription("frontend-en"));
   await expect(
     page.getByRole("button", { name: "Save to My CVs" }),
   ).toBeVisible();
-  await check(page, "Results");
+  await check(page, "Results", "New CV");
   await page.getByRole("button", { name: "Edit job details" }).click();
-  await check(page, "Results, editing job details");
+  await check(page, "Results, editing job details", "New CV");
   await page.getByRole("button", { name: "Done" }).click();
 
   const cvId = await saveResults(page, created);
-  await check(page, "CV detail");
+  await check(page, "CV detail", ANY_TITLE);
   await page.getByRole("button", { name: "Delete CV" }).click();
-  await check(page, "CV detail, delete dialog");
+  await check(page, "CV detail, delete dialog", ANY_TITLE);
   await page.keyboard.press("Escape");
 
   await page.goto("/cvs");
-  await check(page, "My CVs, one CV");
+  await check(page, "My CVs, one CV", "My CVs");
   await page.goto("/cvs/new");
-  await check(page, "New CV, with a profile");
+  await check(page, "New CV, with a profile", "New CV");
 
   await deleteCv(page, cvId);
   await deleteProfile(page, profileId);
