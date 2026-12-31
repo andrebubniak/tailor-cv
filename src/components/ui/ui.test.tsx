@@ -216,6 +216,31 @@ describe("Stepper", () => {
     );
 
     expect(screen.getByText("Etapa 1 de 3 · Vaga")).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: "Etapa 1 de 3 · Vaga" }),
+    ).toBeInTheDocument();
+  });
+
+  it("is a group named after the current step, focusable from code only", () => {
+    renderWithIntl(<Stepper steps={steps} current={1} />);
+
+    const group = screen.getByRole("group", { name: "Step 2 of 3 · Analyze" });
+    expect(group).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("keeps the desktop steps compact: short fixed connectors, no stretching", () => {
+    renderWithIntl(<Stepper steps={steps} current={0} />);
+
+    const items = screen.getAllByRole("listitem");
+    for (const item of items) expect(item).not.toHaveClass("flex-1");
+    const connectors = items
+      .map((item) => item.querySelector('[aria-hidden="true"]'))
+      .filter((connector) => connector !== null);
+    expect(connectors).toHaveLength(2);
+    for (const connector of connectors) {
+      expect(connector).toHaveClass("w-8");
+      expect(connector).not.toHaveClass("flex-1");
+    }
   });
 
   it("translates the completed text", () => {
