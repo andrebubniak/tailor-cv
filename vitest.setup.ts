@@ -34,22 +34,18 @@ if (
   });
 }
 
-// Browsers drop focus to <body> when the focused control becomes disabled
-// (the HTML "focus fixup" rule); jsdom keeps it. This stand-in does the same,
-// so tests see where focus really ends up.
+// Browsers drop focus to <body> when the focused control becomes disabled,
+// itself or through a disabled <fieldset> (the HTML "focus fixup" rule);
+// jsdom keeps it. This stand-in does the same, so tests see where focus
+// really ends up.
 if (
   typeof MutationObserver !== "undefined" &&
   typeof document !== "undefined"
 ) {
-  new MutationObserver((records) => {
-    for (const { target } of records) {
-      if (
-        target instanceof HTMLElement &&
-        target === document.activeElement &&
-        target.matches(":disabled")
-      ) {
-        target.blur();
-      }
+  new MutationObserver(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.matches(":disabled")) {
+      active.blur();
     }
   }).observe(document, {
     attributes: true,

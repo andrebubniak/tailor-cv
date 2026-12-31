@@ -448,6 +448,34 @@ describe("CvDetail: Delete CV", () => {
     expect(trigger).toBeEnabled();
   });
 
+  it("leaves focus where the user moved it while the delete was pending", async () => {
+    const user = userEvent.setup();
+    let reject: (error: unknown) => void = () => {};
+    remove.mockReturnValueOnce(
+      new Promise<void>((_resolve, rejectWith) => {
+        reject = rejectWith;
+      }),
+    );
+    renderDetail();
+
+    await user.click(screen.getByRole("button", { name: "Delete CV" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    const download = screen.getByRole("button", { name: "Download PDF" });
+    act(() => download.focus());
+
+    await act(async () => {
+      reject(new Error("deleteCv failed"));
+    });
+
+    await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: "Delete CV" })).toBeEnabled();
+    expect(download).toHaveFocus();
+  });
+
   it("is translated into Portuguese", async () => {
     const user = userEvent.setup();
     renderDetail("pt-BR");
