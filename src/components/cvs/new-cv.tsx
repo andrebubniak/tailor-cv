@@ -233,9 +233,17 @@ export function NewCv({ profiles }: { profiles: NewCvProfile[] }) {
 
       {state.step === "results" && (
         <ResultsView
-          result={state.result}
-          profile={state.profile.content}
+          snapshot={{
+            profile: state.profile.content,
+            profileName: state.result.profileName,
+            generation: state.result.generation,
+            ats: state.result.ats,
+            rewritten: state.result.rewritten,
+            requirementsSummary: state.result.requirementsSummary,
+          }}
           mode="unsaved"
+          profileId={state.result.profileId}
+          jobDescription={state.result.jobDescription}
           headingRef={headingRef}
         />
       )}

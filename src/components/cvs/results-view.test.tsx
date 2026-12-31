@@ -16,6 +16,7 @@ import {
   janeResult,
   nurse,
   nurseResult,
+  snapshotOf,
 } from "../../../tests/helpers/cv-result";
 import { REWRITTEN_CLASS } from "./cv-preview";
 import { ResultsView } from "./results-view";
@@ -62,7 +63,12 @@ function scored(): GenerateResult {
 
 const renderUnsaved = (result: GenerateResult = scored()) =>
   renderWithIntl(
-    <ResultsView result={result} profile={jane()} mode="unsaved" />,
+    <ResultsView
+      snapshot={snapshotOf(result, jane())}
+      mode="unsaved"
+      profileId={result.profileId}
+      jobDescription={result.jobDescription}
+    />,
   );
 
 const region = (name: string) => screen.getByRole("region", { name });
@@ -203,9 +209,12 @@ describe("ResultsView", () => {
     renderUnsaved();
 
     const edit = screen.getByRole("button", { name: "Edit job details" });
-    expect(edit).toHaveAttribute("aria-expanded", "false");
     await user.click(edit);
-    expect(edit).toHaveAttribute("aria-expanded", "true");
+    // Only Done or Cancel close the editor: the toggle is gone meanwhile.
+    expect(
+      screen.queryByRole("button", { name: "Edit job details" }),
+    ).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Job title" })).toHaveFocus();
 
     const title = screen.getByRole("textbox", { name: "Job title" });
     await user.clear(title);
@@ -226,7 +235,8 @@ describe("ResultsView", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Lisbon · Profile: Frontend")).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Job title" })).toBeNull();
-    expect(edit).toHaveFocus();
+    const reopened = screen.getByRole("button", { name: "Edit job details" });
+    expect(reopened).toHaveFocus();
   });
 
   it("refuses a blank job title and keeps the old one on Cancel", async () => {
@@ -248,6 +258,9 @@ describe("ResultsView", () => {
         name: "Frontend Developer · Acme Labs",
       }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit job details" }),
+    ).toHaveFocus();
   });
 
   it("locks Save and Download while the job editor is open", async () => {
@@ -293,6 +306,7 @@ describe("ResultsView", () => {
     it("posts the edited generation and saves the file under the server's name", async () => {
       const user = userEvent.setup();
       const pdf = pdfFetch(pdfResponse());
+      const timeout = vi.spyOn(globalThis, "setTimeout");
       const result = scored();
       renderUnsaved(result);
 
@@ -323,9 +337,56 @@ describe("ResultsView", () => {
         href: "blob:cv",
         download: "Jane Example - Senior Dev - CV.pdf",
       });
-      await waitFor(() =>
-        expect(pdf.revokeObjectURL).toHaveBeenCalledWith("blob:cv"),
+      expect(document.querySelector("a[download]")).toBeNull();
+      // Revoked later, so a slow browser still has the file when it reads it.
+      expect(pdf.revokeObjectURL).not.toHaveBeenCalled();
+      const revoke = timeout.mock.calls.find(([, delay]) => delay === 10_000);
+      expect(revoke).toBeDefined();
+      act(() => (revoke?.[0] as () => void)());
+      expect(pdf.revokeObjectURL).toHaveBeenCalledWith("blob:cv");
+    });
+
+    it("releases the lock and shows the unknown error when saving the file throws", async () => {
+      const user = userEvent.setup();
+      const pdf = pdfFetch(pdfResponse());
+      pdf.createObjectURL.mockImplementationOnce(() => {
+        throw new Error("blocked");
+      });
+      renderUnsaved();
+
+      await user.click(screen.getByRole("button", { name: "Download PDF" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        en.errors.unknown,
       );
+      expect(
+        screen.getByRole("button", { name: "Download PDF" }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Save to My CVs" }),
+      ).toBeEnabled();
+      // A second try works: a fresh response, as the first body was read.
+      pdf.fetchMock.mockImplementation(async () => pdfResponse());
+      await user.click(screen.getByRole("button", { name: "Download PDF" }));
+      await waitFor(() => expect(pdf.clicked).toHaveLength(1));
+    });
+
+    it("releases the lock when the link click throws", async () => {
+      const user = userEvent.setup();
+      const pdf = pdfFetch(pdfResponse());
+      pdf.click.mockImplementationOnce(() => {
+        throw new Error("blocked");
+      });
+      renderUnsaved();
+
+      await user.click(screen.getByRole("button", { name: "Download PDF" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        en.errors.unknown,
+      );
+      expect(
+        screen.getByRole("button", { name: "Download PDF" }),
+      ).toBeEnabled();
       expect(document.querySelector("a[download]")).toBeNull();
     });
 
@@ -469,8 +530,7 @@ describe("ResultsView", () => {
       );
       renderWithIntl(
         <ResultsView
-          result={nurseResult()}
-          profile={nurse()}
+          snapshot={snapshotOf(nurseResult(), nurse())}
           mode="saved"
           cvId="5b2f0f6e-3c1d-4e8a-9b7c-2d4e6f8a0b1c"
           createdAt={new Date("2026-10-30T12:00:00Z")}
@@ -505,9 +565,42 @@ describe("ResultsView", () => {
     });
   });
 
+  it("renders a saved CV whose profile was deleted from its snapshot alone", () => {
+    // A saved row's profileId is null once its profile is gone; saved mode
+    // takes no profile id at all.
+    const savedRow = {
+      profileId: null,
+      snapshot: snapshotOf(janeResult(), jane()),
+    };
+    renderWithIntl(
+      <ResultsView
+        snapshot={savedRow.snapshot}
+        mode="saved"
+        cvId="7c3e1a2b-4d5f-4a6b-8c7d-9e0f1a2b3c4d"
+        createdAt={new Date("2026-11-02T09:00:00Z")}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Frontend Developer · Acme Labs",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(region(en.results.preview.title)).getByText("Jane Example"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download PDF" })).toBeEnabled();
+  });
+
   it("is translated into Portuguese", () => {
     renderWithIntl(
-      <ResultsView result={scored()} profile={jane()} mode="unsaved" />,
+      <ResultsView
+        snapshot={snapshotOf(scored(), jane())}
+        mode="unsaved"
+        profileId={JANE_PROFILE_ID}
+        jobDescription={JOB_DESCRIPTION}
+      />,
       "pt-BR",
     );
 

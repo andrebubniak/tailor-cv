@@ -8,6 +8,7 @@ import {
   ProfileContentSchema,
   type ProfileContent,
 } from "@/core/schemas/profile";
+import type { SavedCvSnapshot } from "@/core/schemas/snapshot";
 import type { GenerateResult } from "@/core/schemas/stream";
 
 import frontendEnJson from "../fixtures/generations/frontend-en.json";
@@ -62,3 +63,20 @@ export const nurseResult = () =>
     nurseEn(),
     NURSE_JOB_DESCRIPTION,
   );
+
+/** The frozen copy a saved CV keeps of a result and its profile. */
+export function snapshotOf(
+  result: GenerateResult,
+  profile: ProfileContent,
+): SavedCvSnapshot {
+  const { profileName, generation, ats, rewritten, requirementsSummary } =
+    result;
+  return {
+    profile,
+    profileName,
+    generation,
+    ats,
+    rewritten,
+    requirementsSummary,
+  };
+}

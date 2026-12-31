@@ -5,6 +5,7 @@ import type { ErrorCode } from "@/core/errors";
 // The routes answer errors with JSON `{ error: code }`, never with raw text.
 
 const FALLBACK_NAME = "CV.pdf";
+const REVOKE_DELAY_MS = 10_000;
 
 /** The name of `filename*=UTF-8''…` in a Content-Disposition header. */
 export function fileNameOf(disposition: string | null): string | undefined {
@@ -28,6 +29,7 @@ async function errorCodeOf(response: Response): Promise<ErrorCode> {
 /**
  * Fetches the PDF and saves it through a temporary link to an object URL.
  * Returns null when the file was handed to the browser, or the error code.
+ * Throws if the browser refuses the object URL or the link click.
  */
 export async function downloadPdf(
   input: string,
@@ -54,8 +56,8 @@ export async function downloadPdf(
     link.click();
   } finally {
     link.remove();
-    // After the click has started the download.
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    // Late enough for a slow browser to have read the file.
+    setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
   }
   return null;
 }

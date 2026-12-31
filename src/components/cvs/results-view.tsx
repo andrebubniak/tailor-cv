@@ -25,8 +25,7 @@ import { Button } from "@/components/ui/button";
 import { buildCvDocument } from "@/core/cv-document";
 import type { ErrorCode } from "@/core/errors";
 import type { Job } from "@/core/schemas/ai";
-import type { ProfileContent } from "@/core/schemas/profile";
-import type { GenerateResult } from "@/core/schemas/stream";
+import type { SavedCvSnapshot } from "@/core/schemas/snapshot";
 
 import { AiWarning } from "./ai-warning";
 import { AtsCard } from "./ats-card";
@@ -38,21 +37,28 @@ import { useJobText } from "./job-heading";
 import { RequirementsCard } from "./requirements-card";
 
 type Common = {
-  result: GenerateResult;
-  /** The profile the CV was written from: the facts the preview renders. */
-  profile: ProfileContent;
+  /**
+   * The CV, its profile and its scores. Unsaved: built from the generate
+   * result and the profile it was written from. Saved: the stored snapshot.
+   */
+  snapshot: SavedCvSnapshot;
   /** Put on the page's h1, so a step change can move focus to it. */
   headingRef?: Ref<HTMLHeadingElement>;
 };
 
 export type ResultsViewProps = Common &
   (
-    | { mode: "unsaved" }
+    | {
+        mode: "unsaved";
+        /** What Save and the PDF route check the CV against again. */
+        profileId: string;
+        jobDescription: string;
+      }
     | {
         mode: "saved";
         /** The saved CV, for its PDF route. */
         cvId: string;
-        createdAt?: Date;
+        createdAt: Date;
         /** More actions next to Download PDF, e.g. Delete CV. */
         actions?: ReactNode;
       }
@@ -65,7 +71,7 @@ type Busy = "save" | "download" | null;
  * details can be corrected, then saved) or from My CVs ("saved").
  */
 export function ResultsView(props: ResultsViewProps) {
-  const { result, profile, headingRef, mode } = props;
+  const { snapshot, headingRef, mode } = props;
   const t = useTranslations("results");
   const format = useFormatter();
   const jobText = useJobText();
@@ -74,14 +80,14 @@ export function ResultsView(props: ResultsViewProps) {
   const [, startTransition] = useTransition();
   const editorId = useId();
 
-  const [job, setJob] = useState<Job>(result.generation.job);
+  const [job, setJob] = useState<Job>(snapshot.generation.job);
   const generation = useMemo(
-    () => ({ ...result.generation, job }),
-    [result.generation, job],
+    () => ({ ...snapshot.generation, job }),
+    [snapshot.generation, job],
   );
   const doc = useMemo(
-    () => buildCvDocument(profile, generation, result.rewritten),
-    [profile, generation, result.rewritten],
+    () => buildCvDocument(snapshot.profile, generation, snapshot.rewritten),
+    [snapshot.profile, generation, snapshot.rewritten],
   );
 
   const [editing, setEditing] = useState(false);
@@ -115,28 +121,36 @@ export function ResultsView(props: ResultsViewProps) {
   // use the job details until it is closed.
   const locked = busy !== null || editing;
 
+  /** Never rejects; the lock is released however the download ends. */
   async function download() {
     if (editing || !take("download")) return;
-    const code =
-      mode === "saved"
-        ? await downloadPdf(`/api/cvs/${props.cvId}/pdf`, { method: "GET" })
-        : await downloadPdf("/api/cvs/pdf", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ profileId: result.profileId, generation }),
-          });
-    release(code);
+    let code: ErrorCode | null = "unknown";
+    try {
+      code =
+        props.mode === "saved"
+          ? await downloadPdf(`/api/cvs/${props.cvId}/pdf`, { method: "GET" })
+          : await downloadPdf("/api/cvs/pdf", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ profileId: props.profileId, generation }),
+            });
+    } catch {
+      // The browser refused the object URL or the link: code stays unknown.
+    } finally {
+      release(code);
+    }
   }
 
   function save() {
-    if (editing || !take("save")) return;
+    if (props.mode !== "unsaved" || editing || !take("save")) return;
+    const { profileId, jobDescription } = props;
     startTransition(async () => {
       let saved: SaveCvResult;
       try {
         // Goes to the saved CV when done.
         saved = await saveCv({
-          profileId: result.profileId,
-          jobDescription: result.jobDescription,
+          profileId,
+          jobDescription,
           generation,
         });
       } catch (thrown) {
@@ -156,13 +170,13 @@ export function ResultsView(props: ResultsViewProps) {
 
   const location = jobText.location(job);
   const meta =
-    mode === "saved" && props.createdAt
+    props.mode === "saved"
       ? t("metaSaved", {
           location,
-          profile: result.profileName,
+          profile: snapshot.profileName,
           date: format.dateTime(props.createdAt, { dateStyle: "medium" }),
         })
-      : t("meta", { location, profile: result.profileName });
+      : t("meta", { location, profile: snapshot.profileName });
 
   return (
     <div className="flex flex-col gap-6">
@@ -176,15 +190,14 @@ export function ResultsView(props: ResultsViewProps) {
             {jobText.heading(job)}
           </h1>
           <p className="text-body text-ink-muted mt-1 break-words">{meta}</p>
-          {mode === "unsaved" && (
+          {/* Hidden while the editor is open: only Done or Cancel close it. */}
+          {mode === "unsaved" && !editing && (
             <Button
               ref={editButton}
               variant="ghost"
               className="mt-2 -ml-4"
-              aria-expanded={editing}
-              aria-controls={editing ? editorId : undefined}
               disabled={busy !== null}
-              onClick={() => setEditing((open) => !open)}
+              onClick={() => setEditing(true)}
             >
               <IconPencil className="size-5" />
               {t("edit.open")}
@@ -235,8 +248,8 @@ export function ResultsView(props: ResultsViewProps) {
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <AtsCard ats={result.ats} />
-        <RequirementsCard summary={result.requirementsSummary} />
+        <AtsCard ats={snapshot.ats} />
+        <RequirementsCard summary={snapshot.requirementsSummary} />
       </div>
       <GapList requirements={generation.requirements} language={job.language} />
       <AiWarning />
