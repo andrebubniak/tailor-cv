@@ -23,6 +23,18 @@ describe("messages", () => {
     expect(ptBR.errors[code]).toMatch(/\S/);
   });
 
+  it("uses the reviewed pt-BR wording", () => {
+    expect(ptBR.upload.nameHint).toBe(
+      "Ajuda a diferenciar os perfis, ex.: Enfermagem ou Frontend.",
+    );
+    expect(ptBR.errors.invalid_input).toBe(
+      "Algo na solicitação está faltando ou é inválido. Confira e tente de novo.",
+    );
+    expect(ptBR.errors.check_failed).toContain(
+      "verificação de fidelidade ao perfil",
+    );
+  });
+
   it("has no message for a code that does not exist", () => {
     expect(Object.keys(en.errors).sort()).toEqual([...ERROR_CODES].sort());
   });

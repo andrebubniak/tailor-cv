@@ -117,7 +117,7 @@
   "upload": {
     "intro": "TailorCV reads your CV and fills in a profile. You check every field before anything is saved.",
     "nameLabel": "Profile name",
-    "nameHint": "Helps you tell profiles apart, e.g. Frontend or Backend.",
+    "nameHint": "Helps you tell profiles apart, e.g. Nursing or Frontend.",
     "nameRequired": "Enter a profile name.",
     "fileLabel": "Your CV",
     "dropHint": "Drag your CV here, or",

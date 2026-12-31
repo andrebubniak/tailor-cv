@@ -173,7 +173,9 @@ describe("useNdjsonRequest", () => {
     expect(onEvent).toHaveBeenCalledTimes(2);
   });
 
-  it("turns a network failure into the connection code", async () => {
+  // `connection` is for the server's own "can't reach Anthropic" event; a
+  // failure between this page and the local app is not that.
+  it("turns a fetch or read failure into unknown", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
@@ -188,19 +190,23 @@ describe("useNdjsonRequest", () => {
       AnalyzeEventSchema,
       vi.fn(),
     );
-    expect(outcome).toEqual({ status: "error", code: "connection" });
+    expect(outcome).toEqual({ status: "error", code: "unknown" });
   });
 
-  it("turns a non-OK response that is not NDJSON into unknown", async () => {
+  it("turns a body that fails mid-read into unknown", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () =>
-          new Response("<html>Server error</html>", {
-            status: 500,
-            headers: { "Content-Type": "text/html" },
-          }),
-      ),
+      vi.fn(async () => {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode(`${progress(1)}\n`));
+            controller.error(new TypeError("network error"));
+          },
+        });
+        return new Response(body, {
+          headers: { "Content-Type": "application/x-ndjson" },
+        });
+      }),
     );
     const { result } = renderHook(() => useNdjsonRequest());
 
@@ -211,6 +217,30 @@ describe("useNdjsonRequest", () => {
       vi.fn(),
     );
     expect(outcome).toEqual({ status: "error", code: "unknown" });
+  });
+
+  it("turns a non-OK response that is not NDJSON into unknown and aborts it", async () => {
+    let signal: AbortSignal | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        signal = init?.signal ?? undefined;
+        return new Response("<html>Server error</html>", {
+          status: 500,
+          headers: { "Content-Type": "text/html" },
+        });
+      }),
+    );
+    const { result } = renderHook(() => useNdjsonRequest());
+
+    const outcome = await result.current.run(
+      "/api/x",
+      {},
+      AnalyzeEventSchema,
+      vi.fn(),
+    );
+    expect(outcome).toEqual({ status: "error", code: "unknown" });
+    expect(signal?.aborted).toBe(true);
   });
 
   it("reads the events of a non-OK NDJSON response", async () => {
@@ -243,10 +273,24 @@ describe("useNdjsonRequest", () => {
     });
   });
 
-  it("turns an invalid line into unknown", async () => {
+  it("turns an invalid line into unknown and stops the stream", async () => {
+    let signal: AbortSignal | undefined;
+    const cancel = vi.fn();
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ndjsonResponse("nope\n")),
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        signal = init?.signal ?? undefined;
+        // Still open after the bad line: the server would keep going.
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode("nope\n"));
+          },
+          cancel,
+        });
+        return new Response(body, {
+          headers: { "Content-Type": "application/x-ndjson" },
+        });
+      }),
     );
     const { result } = renderHook(() => useNdjsonRequest());
 
@@ -257,6 +301,8 @@ describe("useNdjsonRequest", () => {
       vi.fn(),
     );
     expect(outcome).toEqual({ status: "error", code: "unknown" });
+    expect(signal?.aborted).toBe(true);
+    expect(cancel).toHaveBeenCalled();
   });
 
   it("aborts the running request when a new one starts", async () => {

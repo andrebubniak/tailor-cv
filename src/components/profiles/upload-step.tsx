@@ -204,7 +204,11 @@ export function UploadStep({ initialName, onAnalyze }: UploadStepProps) {
           )}
 
           {fileError && (
-            <p id={errorId} className="text-body-s text-danger flex gap-1.5">
+            <p
+              id={errorId}
+              role="alert"
+              className="text-body-s text-danger flex gap-1.5"
+            >
               <IconAlert className="mt-0.5 size-4 shrink-0" />
               {fileError}
             </p>

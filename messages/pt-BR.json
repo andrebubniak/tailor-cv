@@ -65,7 +65,7 @@
     "mb": "{size} MB"
   },
   "errors": {
-    "invalid_input": "Algo na solicitação estava faltando ou é inválido. Confira e tente de novo.",
+    "invalid_input": "Algo na solicitação está faltando ou é inválido. Confira e tente de novo.",
     "invalid_file_type": "Este arquivo não é PDF nem DOCX. Escolha um arquivo PDF ou DOCX.",
     "file_too_large": "Este arquivo tem mais de 5 MB. Escolha um arquivo menor.",
     "api_key_missing": "A chave da API da Anthropic não está definida. Adicione ANTHROPIC_API_KEY ao .env e reinicie o app.",
@@ -74,7 +74,7 @@
     "connection": "Não foi possível conectar à Anthropic. Confira sua conexão com a internet e tente de novo.",
     "cut_off": "A resposta foi cortada. Tente de novo.",
     "refused": "Não foi possível concluir esta solicitação.",
-    "check_failed": "Não foi possível gerar um CV que passe na verificação de não invenção. Tente de novo ou ajuste o perfil.",
+    "check_failed": "Não foi possível gerar um CV que passe na verificação de fidelidade ao perfil. Tente de novo ou ajuste o perfil.",
     "ai_invalid": "A resposta não veio no formato esperado. Tente de novo.",
     "profile_missing": "Este perfil não existe mais.",
     "profile_changed": "Este perfil mudou depois que o CV foi gerado. Gere o CV de novo.",
@@ -117,7 +117,7 @@
   "upload": {
     "intro": "O TailorCV lê seu CV e preenche um perfil. Você confere cada campo antes de qualquer coisa ser salva.",
     "nameLabel": "Nome do perfil",
-    "nameHint": "Ajuda a diferenciar os perfis, por exemplo Frontend ou Backend.",
+    "nameHint": "Ajuda a diferenciar os perfis, ex.: Enfermagem ou Frontend.",
     "nameRequired": "Informe um nome para o perfil.",
     "fileLabel": "Seu CV",
     "dropHint": "Arraste seu CV para cá ou",

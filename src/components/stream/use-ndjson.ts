@@ -35,7 +35,8 @@ function parseLine<T>(line: string, schema: z.ZodType<T>): T | undefined {
  * Reads `body` to its end and calls `onEvent` for each line, in order.
  * Bytes are decoded as a stream, so a character split across chunks stays
  * whole. Blank lines are skipped; a last line without "\n" still counts, but
- * a cut-off one throws, as does any line the schema rejects.
+ * a cut-off one throws, as does any line the schema rejects. On a throw the
+ * body is cancelled.
  */
 export async function readNdjson<T>(
   body: ReadableStream<Uint8Array>,
@@ -67,6 +68,10 @@ export async function readNdjson<T>(
     flushLines();
     const last = parseLine(buffer, schema);
     if (last !== undefined) onEvent(last);
+  } catch (error) {
+    // Stops the body (and so the server) instead of leaving it streaming.
+    await reader.cancel().catch(() => {});
+    throw error;
   } finally {
     reader.releaseLock();
   }
@@ -77,9 +82,11 @@ export type NdjsonOutcome =
   // Aborted by a newer request, by abort() or by unmounting. Not an error:
   // nothing should be shown for it.
   | { status: "aborted" }
-  // The request failed before or while streaming. Errors the server reports
-  // arrive as events instead.
-  | { status: "error"; code: Extract<ErrorCode, "connection" | "unknown"> };
+  // The request failed before or while streaming: the file could not be
+  // read, the local server did not answer, or the body was not valid NDJSON.
+  // Always `unknown`; `connection` means the server could not reach
+  // Anthropic, and only arrives as an event.
+  | { status: "error"; code: Extract<ErrorCode, "unknown"> };
 
 const NDJSON_TYPE = "application/x-ndjson";
 
@@ -109,26 +116,25 @@ export function useNdjsonRequest() {
       controllerRef.current = controller;
       const { signal } = controller;
 
+      const fail = (): NdjsonOutcome => {
+        if (signal.aborted) return { status: "aborted" };
+        // Tells the server to stop: nothing more from it will be used.
+        controller.abort();
+        return { status: "error", code: "unknown" };
+      };
+
       try {
         const response = await fetch(input, { ...init, signal });
         const isNdjson = (response.headers.get("content-type") ?? "")
           .toLowerCase()
           .startsWith(NDJSON_TYPE);
-        if (!isNdjson || response.body === null) {
-          return signal.aborted
-            ? { status: "aborted" }
-            : { status: "error", code: "unknown" };
-        }
+        if (!isNdjson || response.body === null) return fail();
         await readNdjson(response.body, schema, (event) => {
           if (!signal.aborted) onEvent(event);
         });
         return signal.aborted ? { status: "aborted" } : { status: "done" };
-      } catch (error) {
-        if (signal.aborted) return { status: "aborted" };
-        return {
-          status: "error",
-          code: error instanceof NdjsonParseError ? "unknown" : "connection",
-        };
+      } catch {
+        return fail();
       } finally {
         if (controllerRef.current === controller) controllerRef.current = null;
       }

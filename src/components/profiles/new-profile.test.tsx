@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -142,6 +142,10 @@ describe("UploadStep", () => {
     );
 
     expect(await screen.findByText(en.errors.invalid_file_type)).toBeVisible();
+    // Announced when it appears, as the focus stays on the file input.
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      en.errors.invalid_file_type,
+    );
     expect(fileInput()).toHaveAttribute("aria-invalid", "true");
     expect(fileInput()).toHaveAccessibleDescription(
       expect.stringContaining(en.errors.invalid_file_type),
@@ -204,6 +208,13 @@ describe("UploadStep", () => {
     expect(onAnalyze).toHaveBeenCalledWith(
       "Nursing",
       expect.objectContaining({ name: NURSE_FILE }),
+    );
+  });
+
+  it("gives a name example that is not tied to one field", () => {
+    renderWithIntl(<UploadStep initialName="" onAnalyze={vi.fn()} />);
+    expect(nameInput()).toHaveAccessibleDescription(
+      "Helps you tell profiles apart, e.g. Nursing or Frontend.",
     );
   });
 
@@ -480,6 +491,10 @@ describe("New profile page", () => {
     );
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
+    // The button is gone; focus goes to the heading, not to <body>.
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Analyzing your CV" }),
+    ).toHaveFocus();
     await waitFor(() => expect(stream.fetchMock).toHaveBeenCalledTimes(2));
     expect((stream.bodies[1]?.get("file") as File).name).toBe(NURSE_FILE);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -509,7 +524,52 @@ describe("New profile page", () => {
     expect(screen.queryByText(NURSE_FILE)).toBeNull();
   });
 
-  it("shows the connection message when the request cannot be sent", async () => {
+  it("starts one request for a double submit", async () => {
+    const user = setup();
+    renderWithIntl(<NewProfilePage />);
+    await user.type(nameInput(), "Nursing");
+    await user.upload(fileInput(), nurseFile());
+    await screen.findByText(NURSE_FILE);
+    const form = analyzeButton().closest("form");
+
+    act(() => {
+      form?.requestSubmit();
+      form?.requestSubmit();
+    });
+
+    await waitFor(() => expect(stream.fetchMock).toHaveBeenCalled());
+    expect(stream.fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries once for a double click on Try again", async () => {
+    const user = setup();
+    await startAnalysis(user);
+    stream.send({ type: "error", code: "rate_limited" });
+    stream.end();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+
+    act(() => {
+      retry.click();
+      retry.click();
+    });
+
+    await waitFor(() => expect(stream.fetchMock).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(stream.fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the connection message only when the server reports it", async () => {
+    const user = setup();
+    await startAnalysis(user);
+    stream.send({ type: "error", code: "connection" });
+    stream.end();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      en.errors.connection,
+    );
+  });
+
+  it("shows the generic message when the request cannot be sent", async () => {
     stream.fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     const user = setup();
     renderWithIntl(<NewProfilePage />);
@@ -519,7 +579,7 @@ describe("New profile page", () => {
     await user.click(analyzeButton());
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      en.errors.connection,
+      en.errors.unknown,
     );
   });
 

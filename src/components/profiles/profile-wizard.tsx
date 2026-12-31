@@ -52,6 +52,8 @@ export type WizardAction =
 
 const STEPS: WizardStep[] = ["upload", "analyze", "review"];
 
+const INITIAL_STATE: WizardState = { step: "upload", profileName: "" };
+
 /** upload → analyze → review. Actions that do not fit the step are ignored. */
 export function wizardReducer(
   state: WizardState,
@@ -118,10 +120,14 @@ function ReviewPlaceholder({ draft }: { draft: AnalyzedDraft }) {
 /** The New profile flow: upload a CV, watch it being read, review the draft. */
 export function ProfileWizard() {
   const t = useTranslations("newProfile");
-  const [state, dispatch] = useReducer(wizardReducer, {
-    step: "upload",
-    profileName: "",
-  });
+  const [state, dispatchToReact] = useReducer(wizardReducer, INITIAL_STATE);
+  // The same reducer, run at once: handlers read it to refuse a second start
+  // that comes before React re-renders (a double click or double submit).
+  const latest = useRef<WizardState>(INITIAL_STATE);
+  const dispatch = (action: WizardAction) => {
+    latest.current = wizardReducer(latest.current, action);
+    dispatchToReact(action);
+  };
   const { run, abort } = useNdjsonRequest();
 
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -179,6 +185,7 @@ export function ProfileWizard() {
         <UploadStep
           initialName={state.profileName}
           onAnalyze={(profileName, file) => {
+            if (latest.current.step !== "upload") return;
             dispatch({ type: "analyze", profileName, file });
             void analyze(file);
           }}
@@ -189,8 +196,12 @@ export function ProfileWizard() {
           progress={state.progress}
           error={state.error}
           onRetry={() => {
+            const current = latest.current;
+            if (current.step !== "analyze" || current.error === null) return;
             dispatch({ type: "retry" });
-            void analyze(state.file);
+            // The button goes away with the error; keep focus on the step.
+            headingRef.current?.focus();
+            void analyze(current.file);
           }}
           onBack={() => {
             abort();
