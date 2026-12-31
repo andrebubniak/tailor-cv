@@ -9,13 +9,14 @@ import { assertTestDatabase } from "./tests/helpers/test-database";
 // with Claude replaced by tests/e2e/mock-anthropic.ts on port 4010. Neither
 // port is the dev server's, and a server already listening is never reused.
 // Only the two database URLs are taken from .env, and only when not already
-// set (CI): the real Anthropic key there never reaches the runner, the mock
-// or the workers.
+// set: the real Anthropic key there never reaches the runner, the mock or
+// the workers. Without a .env file (CI) both come from the environment.
 const DB_VARIABLES = ["DATABASE_URL", "DATABASE_URL_TEST"] as const;
 if (existsSync(".env")) {
   const file = parseEnv(readFileSync(".env", "utf8"));
   for (const name of DB_VARIABLES) {
-    process.env[name] ??= file[name];
+    // Assigning undefined to process.env would store the string "undefined".
+    if (file[name] !== undefined) process.env[name] ??= file[name];
   }
 }
 // A key set in the shell is dropped too; the app gets test-key below.
