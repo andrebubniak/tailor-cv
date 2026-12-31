@@ -13,6 +13,10 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
+    // The app runs on the user's own machine, so the server's zone is the
+    // user's. Set here, it reaches the browser through NextIntlClientProvider
+    // and both sides format dates the same way.
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     messages: (await import(`../../messages/${locale}.json`)).default,
   };
 });
