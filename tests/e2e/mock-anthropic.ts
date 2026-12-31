@@ -20,6 +20,7 @@ const PORT = Number(process.argv[2] ?? 4010);
 // The key the app is started with; any other key is refused like a bad one.
 // SDK 1.14 sends it as a bearer token; older clients use x-api-key.
 const API_KEY = "test-key";
+const MODEL = "claude-opus-5-5";
 const hasTestKey = (headers: IncomingHttpHeaders) =>
   headers.authorization === `Bearer ${API_KEY}` ||
   headers["x-api-key"] === API_KEY;
@@ -80,6 +81,8 @@ type ContentBlock = {
 };
 type MessageParam = { role: string; content: string | ContentBlock[] };
 type MessagesRequest = {
+  model?: unknown;
+  output_config?: { format?: unknown };
   stream?: boolean;
   system?: unknown;
   messages?: MessageParam[];
@@ -165,7 +168,7 @@ async function streamReply(
       id: `msg_mock_${messageCount}`,
       type: "message",
       role: "assistant",
-      model: "claude-opus-5-5",
+      model: MODEL,
       content: [],
       stop_reason: null,
       stop_sequence: null,
@@ -240,6 +243,16 @@ const server = createServer((request, response) => {
         400,
         "invalid_request_error",
         "only streaming is mocked",
+      );
+      return;
+    }
+    // What client.ts always sends: the fixed model and a JSON output format.
+    if (parsed.model !== MODEL || parsed.output_config?.format == null) {
+      sendError(
+        response,
+        400,
+        "invalid_request_error",
+        `expected model ${MODEL} with output_config.format`,
       );
       return;
     }

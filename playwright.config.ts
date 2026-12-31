@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 
 import { defineConfig, devices } from "@playwright/test";
 
@@ -7,9 +8,19 @@ import { assertTestDatabase } from "./tests/helpers/test-database";
 // End-to-end tests: the built app on port 3100 against the test database,
 // with Claude replaced by tests/e2e/mock-anthropic.ts on port 4010. Neither
 // port is the dev server's, and a server already listening is never reused.
-// Variables already set (CI) win over .env, because process.loadEnvFile
-// never overrides them.
-if (existsSync(".env")) process.loadEnvFile(".env");
+// Only the two database URLs are taken from .env, and only when not already
+// set (CI): the real Anthropic key there never reaches the runner, the mock
+// or the workers.
+const DB_VARIABLES = ["DATABASE_URL", "DATABASE_URL_TEST"] as const;
+if (existsSync(".env")) {
+  const file = parseEnv(readFileSync(".env", "utf8"));
+  for (const name of DB_VARIABLES) {
+    process.env[name] ??= file[name];
+  }
+}
+// A key set in the shell is dropped too; the app gets test-key below.
+delete process.env.ANTHROPIC_API_KEY;
+delete process.env.ANTHROPIC_AUTH_TOKEN;
 const testUrl = process.env.DATABASE_URL_TEST;
 assertTestDatabase(testUrl, process.env.DATABASE_URL);
 

@@ -52,9 +52,22 @@ for (const viewport of VIEWPORTS) {
  */
 async function visitPagesAsFound(page: Page) {
   await page.goto("/profiles");
+  const profiles = await page
+    .locator('main a[href^="/profiles/"]:not([href="/profiles/new"])')
+    .count();
   await check(page, "Profiles");
   await page.goto("/cvs");
+  const cvs = await page
+    .locator('main a[href^="/cvs/"]:not([href="/cvs/new"])')
+    .count();
   await check(page, "My CVs");
+  if (profiles > 0 || cvs > 0) {
+    // The run never empties the database, so say what this pass missed.
+    test.info().annotations.push({
+      type: "empty states not scanned",
+      description: `The test database already held ${profiles} profile(s) and ${cvs} saved CV(s), so the empty Profiles, My CVs and New CV states were not checked.`,
+    });
+  }
   await page.goto("/cvs/new");
   await check(page, "New CV");
   await page.goto("/no-such-page");
