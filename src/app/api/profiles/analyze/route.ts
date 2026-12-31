@@ -78,12 +78,15 @@ export function POST(request: Request): Response {
         : { kind: "docx", html: await docxToHtml(data) };
 
     const pendingFileKey = await files.savePending(data, check.kind);
-    const { tagline, content } = await analyzeCv({
-      source,
-      streamJson,
-      signal,
-      onProgress: send,
-    });
+    let draft: Awaited<ReturnType<typeof analyzeCv>>;
+    try {
+      draft = await analyzeCv({ source, streamJson, signal, onProgress: send });
+    } catch (error) {
+      // No draft reaches the browser, so nothing can ever save this file.
+      await files.removePending(pendingFileKey).catch(() => {});
+      throw error;
+    }
+    const { tagline, content } = draft;
     send({
       type: "result",
       tagline,

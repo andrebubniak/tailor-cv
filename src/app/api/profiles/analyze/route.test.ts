@@ -357,6 +357,22 @@ describe("POST /api/profiles/analyze", () => {
     expect(events.filter((e) => e.type === "result")).toEqual([]);
   });
 
+  it("deletes the uploaded file when Claude fails, keeping older ones", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    // Recent, so the clean-up of old files keeps it.
+    fs.mkdirSync(pendingDir(), { recursive: true });
+    const other = "11111111-1111-4111-8111-111111111111.pdf";
+    fs.writeFileSync(path.join(pendingDir(), other), "%PDF-other");
+    useClaude([{ text: janeText, stopReason: "refusal" }]);
+
+    const events = await readEvents(
+      await POST(upload("jane-example-cv.pdf", PDF_MIME)),
+    );
+
+    expect(events.at(-1)).toEqual({ type: "error", code: "refused" });
+    expect(pendingFiles()).toEqual([other]);
+  });
+
   it("stops quietly when the browser aborts mid-stream", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const controller = new AbortController();
@@ -389,5 +405,8 @@ describe("POST /api/profiles/analyze", () => {
       "contact",
     ]);
     expect(log).not.toHaveBeenCalled();
+    // Nobody can save a draft that was never sent. The body closes at the
+    // abort, before the route has finished.
+    await vi.waitFor(() => expect(pendingFiles()).toEqual([]));
   });
 });

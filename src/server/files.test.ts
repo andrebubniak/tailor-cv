@@ -81,6 +81,33 @@ describe("savePending and readPending", () => {
   });
 });
 
+describe("removePending", () => {
+  it("deletes only that pending upload", async () => {
+    const key = await store.savePending(bytes("Jane Example"), "pdf");
+    const other = await store.savePending(bytes("Maria Example"), "pdf");
+
+    await store.removePending(key);
+
+    expect(await exists(pendingPath(key))).toBe(false);
+    expect(await text(pendingPath(other))).toBe("Maria Example");
+    // Already gone is fine.
+    await expect(store.removePending(key)).resolves.toBeUndefined();
+  });
+
+  it.each(["../../.env", `../${MISSING_KEY}`, ""])(
+    "refuses the key %j, even with a file there",
+    async (key) => {
+      const target = path.resolve(root, "pending", key);
+      if (key !== "") await plant(target);
+
+      await expect(store.removePending(key)).rejects.toMatchObject(
+        invalidInput,
+      );
+      if (key !== "") expect(await text(target)).toBe("planted");
+    },
+  );
+});
+
 describe("hasPending", () => {
   it("is true for a pending upload and false once it is gone", async () => {
     const key = await store.savePending(bytes("Jane Example"), "pdf");

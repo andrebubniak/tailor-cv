@@ -70,6 +70,12 @@ export function createFileStore(
       return key;
     },
 
+    /** Deletes a pending upload, e.g. when its analysis failed. */
+    async removePending(key: string): Promise<void> {
+      check(key, PENDING_KEY);
+      await fs.rm(path.join(pendingDir, key), { force: true });
+    },
+
     async readPending(key: string): Promise<Uint8Array> {
       check(key, PENDING_KEY);
       try {
