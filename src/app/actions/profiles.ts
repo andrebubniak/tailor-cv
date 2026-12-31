@@ -3,6 +3,8 @@
 import path from "node:path";
 
 import { revalidatePath } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
+import { z } from "zod";
 
 import { AppError, type ErrorCode } from "@/core/errors";
 import { mimeTypeOf, type UploadKind } from "@/core/files";
@@ -28,9 +30,11 @@ const codeOf = (error: unknown): ErrorCode =>
   error instanceof AppError ? error.code : "unknown";
 
 // Never the error itself: a database error can quote the profile it was given.
+const errorName = (error: unknown): string =>
+  error instanceof Error ? error.name : typeof error;
+
 function logFailure(step: string, error: unknown): void {
-  const name = error instanceof Error ? error.name : typeof error;
-  console.error(`saveProfile: ${step} failed (${name})`);
+  console.error(`saveProfile: ${step} failed (${errorName(error)})`);
 }
 
 /**
@@ -126,4 +130,44 @@ async function undo(
   } catch (error) {
     logFailure("undo", error);
   }
+}
+
+/**
+ * Deletes a profile, then its stored CV file, and goes to Profiles. Saved CVs
+ * stay: they keep their own snapshot and only lose the link to the profile.
+ * An id that is not a UUID is AppError("not_found"); a profile that is
+ * already gone counts as deleted.
+ */
+export async function deleteProfile(id: string): Promise<void> {
+  if (!z.uuid().safeParse(id).success) throw new AppError("not_found");
+
+  let sourceFileKey: string | null = null;
+  try {
+    ({ sourceFileKey } = await profiles.remove(id));
+  } catch (error) {
+    if (!(error instanceof AppError && error.code === "not_found")) {
+      console.error(`deleteProfile: delete failed (${errorName(error)})`);
+      throw error;
+    }
+  }
+
+  // Only this profile's own file, by its exact key. Best effort: the profile
+  // is already gone, and a file left behind is never served.
+  if (sourceFileKey !== null) {
+    if (sourceFileKey.startsWith(`${id}.`)) {
+      try {
+        await createFileStore().remove(sourceFileKey);
+      } catch (error) {
+        console.error(
+          `deleteProfile: file removal failed (${errorName(error)})`,
+        );
+      }
+    } else {
+      console.error("deleteProfile: file key not the profile's own, kept");
+    }
+  }
+
+  revalidatePath("/profiles");
+  // Replace: Back must not return to the deleted profile's page.
+  redirect("/profiles", RedirectType.replace);
 }

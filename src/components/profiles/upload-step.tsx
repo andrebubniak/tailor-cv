@@ -50,10 +50,16 @@ function useFileSize() {
 type UploadStepProps = {
   initialName: string;
   onAnalyze: (profileName: string, file: File) => void;
+  /** Edit mode: Cancel goes back to the saved profile instead of Profiles. */
+  onCancel?: (() => void) | undefined;
 };
 
 /** Step 1: the profile name and the CV file, checked before anything is sent. */
-export function UploadStep({ initialName, onAnalyze }: UploadStepProps) {
+export function UploadStep({
+  initialName,
+  onAnalyze,
+  onCancel,
+}: UploadStepProps) {
   const t = useTranslations("upload");
   const errorMessage = useErrorMessage();
   const fileSize = useFileSize();
@@ -216,9 +222,15 @@ export function UploadStep({ initialName, onAnalyze }: UploadStepProps) {
         </div>
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button href="/profiles" variant="secondary">
-            {t("cancel")}
-          </Button>
+          {onCancel ? (
+            <Button variant="secondary" onClick={onCancel}>
+              {t("cancel")}
+            </Button>
+          ) : (
+            <Button href="/profiles" variant="secondary">
+              {t("cancel")}
+            </Button>
+          )}
           <Button type="submit">{t("submit")}</Button>
         </div>
       </Card>

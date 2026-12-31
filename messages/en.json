@@ -114,6 +114,15 @@
       "banner": "We filled this from {file}. Check every field before saving."
     }
   },
+  "editProfile": {
+    "title": "Edit profile",
+    "metaTitle": "Edit {name}",
+    "delete": "Delete profile",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteDescription": "The profile and its stored CV file are removed. CVs you saved from it are kept.",
+    "deleteConfirm": "Delete",
+    "deleting": "Deleting…"
+  },
   "upload": {
     "intro": "TailorCV reads your CV and fills in a profile. You check every field before anything is saved.",
     "nameLabel": "Profile name",

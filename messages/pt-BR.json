@@ -114,6 +114,15 @@
       "banner": "Preenchemos isto a partir de {file}. Confira cada campo antes de salvar."
     }
   },
+  "editProfile": {
+    "title": "Editar perfil",
+    "metaTitle": "Editar {name}",
+    "delete": "Excluir perfil",
+    "deleteTitle": "Excluir “{name}”?",
+    "deleteDescription": "O perfil e o arquivo do CV guardado são excluídos. Os CVs que você salvou a partir dele continuam.",
+    "deleteConfirm": "Excluir",
+    "deleting": "Excluindo…"
+  },
   "upload": {
     "intro": "O TailorCV lê seu CV e preenche um perfil. Você confere cada campo antes de qualquer coisa ser salva.",
     "nameLabel": "Nome do perfil",

@@ -665,8 +665,7 @@ describe("wizardReducer uploadDifferent", () => {
       profileName: "Nursing",
       tagline: "",
       content: ProfileContentSchema.parse(nurse),
-      pendingFileKey: PENDING_KEY,
-      sourceFileName: NURSE_FILE,
+      upload: { pendingFileKey: PENDING_KEY, sourceFileName: NURSE_FILE },
     },
   };
 
@@ -687,5 +686,29 @@ describe("wizardReducer uploadDifferent", () => {
     expect(
       wizardReducer(upload, { type: "uploadDifferent", profileName: "B" }),
     ).toBe(upload);
+  });
+});
+
+describe("wizardReducer cancelUpload", () => {
+  const stored = {
+    profileName: "Nursing",
+    tagline: "Registered nurse",
+    content: ProfileContentSchema.parse(nurse),
+  };
+
+  it("goes from upload back to the saved profile", () => {
+    expect(
+      wizardReducer(
+        { step: "upload", profileName: "ER" },
+        { type: "cancelUpload", stored },
+      ),
+    ).toEqual({ step: "review", draft: stored });
+  });
+
+  it("is ignored outside the upload step", () => {
+    const review: WizardState = { step: "review", draft: stored };
+    expect(wizardReducer(review, { type: "cancelUpload", stored })).toBe(
+      review,
+    );
   });
 });

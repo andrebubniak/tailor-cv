@@ -1,12 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, type ReactNode } from "react";
 
 import { useNdjsonRequest } from "@/components/stream/use-ndjson";
 import { Stepper } from "@/components/ui/stepper";
 import type { ErrorCode } from "@/core/errors";
-import type { ProfileDraftContent } from "@/core/schemas/profile";
+import type { ProfileContentInput } from "@/core/schemas/profile";
 import {
   AnalyzeEventSchema,
   type AnalyzeEvent,
@@ -17,14 +17,21 @@ import { AnalyzeStep } from "./analyze-step";
 import { ReviewForm } from "./review-form/review-form";
 import { UploadStep } from "./upload-step";
 
-/** What the analysis hands to the review step. Nothing is saved yet. */
-export type AnalyzedDraft = {
+/** What the review step shows: an analyzed CV, or a saved profile (edit). */
+export type ReviewDraft = {
   profileName: string;
   tagline: string;
-  content: ProfileDraftContent;
-  /** The uploaded file, waiting in pending/ until the profile is saved. */
-  pendingFileKey: string;
-  sourceFileName: string;
+  content: ProfileContentInput;
+  /** A new CV, waiting in pending/ until the profile is saved. */
+  upload?: { pendingFileKey: string; sourceFileName: string };
+};
+
+/** A saved profile, for edit mode. */
+export type EditedProfile = {
+  id: string;
+  name: string;
+  tagline: string;
+  content: ProfileContentInput;
 };
 
 export type WizardState =
@@ -36,7 +43,7 @@ export type WizardState =
       progress: ProgressEvent[];
       error: ErrorCode | null;
     }
-  | { step: "review"; draft: AnalyzedDraft };
+  | { step: "review"; draft: ReviewDraft };
 
 export type WizardStep = WizardState["step"];
 
@@ -49,11 +56,23 @@ export type WizardAction =
   | { type: "failed"; code: ErrorCode }
   | { type: "analyzed"; result: AnalyzeResult }
   | { type: "backToUpload" }
-  | { type: "uploadDifferent"; profileName: string };
+  | { type: "uploadDifferent"; profileName: string }
+  | { type: "cancelUpload"; stored: ReviewDraft };
 
 const STEPS: WizardStep[] = ["upload", "analyze", "review"];
 
-const INITIAL_STATE: WizardState = { step: "upload", profileName: "" };
+const storedDraft = ({
+  name,
+  tagline,
+  content,
+}: EditedProfile): ReviewDraft => ({ profileName: name, tagline, content });
+
+/** New: an empty upload step. Edit: the saved profile, in review. */
+function initialState(profile: EditedProfile | undefined): WizardState {
+  return profile === undefined
+    ? { step: "upload", profileName: "" }
+    : { step: "review", draft: storedDraft(profile) };
+}
 
 /** upload → analyze → review. Actions that do not fit the step are ignored. */
 export function wizardReducer(
@@ -93,8 +112,7 @@ export function wizardReducer(
           profileName: state.profileName,
           tagline,
           content,
-          pendingFileKey,
-          sourceFileName,
+          upload: { pendingFileKey, sourceFileName },
         },
       };
     }
@@ -111,16 +129,40 @@ export function wizardReducer(
             profileName: action.profileName.trim() || state.draft.profileName,
           }
         : state;
+    case "cancelUpload":
+      // Edit mode: back to the saved profile, which nothing has changed.
+      return state.step === "upload"
+        ? { step: "review", draft: action.stored }
+        : state;
   }
 }
 
-/** The New profile flow: upload a CV, watch it being read, review the draft. */
-export function ProfileWizard() {
+type ProfileWizardProps = {
+  /**
+   * Edit mode: opens on the review form with this saved profile. "Upload a
+   * different CV" runs the same steps; the stored file is replaced only when
+   * the profile is saved.
+   */
+  profile?: EditedProfile;
+  /** Shown under the review form (edit mode: Delete profile). */
+  reviewFooter?: ReactNode;
+};
+
+/**
+ * The profile flow: upload a CV, watch it being read, review the draft. In
+ * edit mode it starts at review, with the saved profile.
+ */
+export function ProfileWizard({ profile, reviewFooter }: ProfileWizardProps) {
   const t = useTranslations("newProfile");
-  const [state, dispatchToReact] = useReducer(wizardReducer, INITIAL_STATE);
+  const tEdit = useTranslations("editProfile");
+  const [state, dispatchToReact] = useReducer(
+    wizardReducer,
+    profile,
+    initialState,
+  );
   // The same reducer, run at once: handlers read it to refuse a second start
   // that comes before React re-renders (a double click or double submit).
-  const latest = useRef<WizardState>(INITIAL_STATE);
+  const latest = useRef<WizardState>(state);
   const dispatch = (action: WizardAction) => {
     latest.current = wizardReducer(latest.current, action);
     dispatchToReact(action);
@@ -168,14 +210,22 @@ export function ProfileWizard() {
     }
   }
 
+  // Edit mode, before any new upload: just the form, no steps.
+  const editingSaved =
+    profile !== undefined &&
+    state.step === "review" &&
+    state.draft.upload === undefined;
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 md:px-12 md:py-10">
-      <Stepper
-        steps={STEPS.map((step) => t(`steps.${step}`))}
-        current={STEPS.indexOf(state.step)}
-      />
+      {!editingSaved && (
+        <Stepper
+          steps={STEPS.map((step) => t(`steps.${step}`))}
+          current={STEPS.indexOf(state.step)}
+        />
+      )}
       <h1 ref={headingRef} tabIndex={-1} className="text-title-xl text-ink">
-        {t(`headings.${state.step}`)}
+        {editingSaved ? tEdit("title") : t(`headings.${state.step}`)}
       </h1>
 
       {state.step === "upload" && (
@@ -186,6 +236,13 @@ export function ProfileWizard() {
             dispatch({ type: "analyze", profileName, file });
             void analyze(file);
           }}
+          onCancel={
+            profile &&
+            (() => {
+              if (latest.current.step !== "upload") return;
+              dispatch({ type: "cancelUpload", stored: storedDraft(profile) });
+            })
+          }
         />
       )}
       {state.step === "analyze" && (
@@ -207,21 +264,22 @@ export function ProfileWizard() {
         />
       )}
       {state.step === "review" && (
-        <ReviewForm
-          initial={{
-            name: state.draft.profileName,
-            tagline: state.draft.tagline,
-            content: state.draft.content,
-          }}
-          upload={{
-            pendingFileKey: state.draft.pendingFileKey,
-            sourceFileName: state.draft.sourceFileName,
-          }}
-          onUploadDifferent={(profileName) => {
-            if (latest.current.step !== "review") return;
-            dispatch({ type: "uploadDifferent", profileName });
-          }}
-        />
+        <>
+          <ReviewForm
+            initial={{
+              name: state.draft.profileName,
+              tagline: state.draft.tagline,
+              content: state.draft.content,
+            }}
+            {...(profile && { profileId: profile.id })}
+            {...(state.draft.upload && { upload: state.draft.upload })}
+            onUploadDifferent={(profileName) => {
+              if (latest.current.step !== "review") return;
+              dispatch({ type: "uploadDifferent", profileName });
+            }}
+          />
+          {reviewFooter}
+        </>
       )}
     </div>
   );
