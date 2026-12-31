@@ -48,7 +48,7 @@ interview.
 1. **Import a profile.** Upload your CV as PDF or DOCX (up to 5 MB). Claude
    extracts it into a structured profile (contact details, experience,
    projects, education, skills), and you review and fix every field before
-   saving. Nothing is stored until you save. Keep as many profiles as you like,
+   saving. No profile is saved until you save. Keep as many profiles as you like,
    and edit or delete them later.
 2. **Paste a job description.** Any field works. A registered nurse applying to
    an intensive care unit gets the same treatment as a developer applying to a
@@ -67,8 +67,9 @@ interview.
 
 ## The no-fabrication rule
 
-The rule: **every claim in a generated CV must come from your profile.** A prompt
-asking Claude nicely is not enough, so the rule is enforced in code.
+The rule: **every claim in a generated CV must come from your profile.** Asking
+Claude nicely is not enough, so code enforces as much of the rule as it can,
+and says plainly what it cannot check (see [Known limits](#known-limits)).
 
 **Code renders the facts.** Your name, contact details, job titles, employers,
 dates, project names, tools and technologies, degrees and institutions are
@@ -82,45 +83,56 @@ the profile items it is based on. Before a result is shown, a pure, fully tested
 checker ([`src/core/traceability.ts`](src/core/traceability.ts)) rejects it if
 any of these is found:
 
-| Violation code           | What it catches                                                                                                                                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unknown_id`             | A line or a requirement cites an id that is not in the profile.                                                                                                 |
-| `wrong_id_kind`          | A CV entry points at the wrong kind of item, for example a job entry that points at a skill.                                                                    |
-| `cross_entry_citation`   | A line under one job or project cites a different job or project, which would move an achievement to another employer.                                          |
-| `skill_not_in_profile`   | A listed skill is not in your profile.                                                                                                                          |
-| `missing_term_in_cv`     | A term of a requirement marked **missing** shows up in the CV anyway.                                                                                           |
-| `missing_without_terms`  | A requirement marked missing lists no terms, which would let it slip past the previous check.                                                                   |
-| `jd_term_not_in_profile` | A term from the job ad appears in the CV but nowhere in your profile.                                                                                           |
-| `unsourced_number`       | A number (`40%`, `12 beds`, `team of 6`) is not in the sources the line cites. Numbers are compared by value: `10,000` matches `10k`, `15` never matches `1.5`. |
-| `evidence_missing`       | A requirement claims to be met or partly met with no evidence.                                                                                                  |
-| `evidence_on_missing`    | A requirement marked missing cites evidence.                                                                                                                    |
-| `duplicate_entry`        | The same job, project or degree appears twice.                                                                                                                  |
-| `empty_cv`               | The CV has no experience and no projects.                                                                                                                       |
-| `uncited_text`           | A line cites nothing.                                                                                                                                           |
+| Violation code           | What it catches                                                                                                                                                                                                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unknown_id`             | A line or a requirement cites an id that is not in the profile.                                                                                                                                                                                                                         |
+| `wrong_id_kind`          | A CV entry points at the wrong kind of item, for example a job entry that points at a skill.                                                                                                                                                                                            |
+| `cross_entry_citation`   | A line under one job or project cites a different job or project, which would move an achievement to another employer.                                                                                                                                                                  |
+| `skill_not_in_profile`   | A listed skill is not in your profile.                                                                                                                                                                                                                                                  |
+| `missing_term_in_cv`     | A term of a requirement marked **missing** shows up in the CV anyway.                                                                                                                                                                                                                   |
+| `missing_without_terms`  | A requirement marked missing lists no terms, which would let it slip past the previous check.                                                                                                                                                                                           |
+| `jd_term_not_in_profile` | A keyword or requirement term Claude took from the job ad appears in the CV but nowhere in your profile.                                                                                                                                                                                |
+| `unsourced_number`       | A number (`40%`, `12 beds`, `team of 6`) is not in the sources the line cites. Only numbers written as digits are checked. They are compared by value: `1,200`, `1.200` and `1200` match, and so do `1,5x` and `1.5x`, but `15` never matches `1.5` and `200k` never matches `200,000`. |
+| `evidence_missing`       | A requirement claims to be met or partly met with no evidence.                                                                                                                                                                                                                          |
+| `evidence_on_missing`    | A requirement marked missing cites evidence.                                                                                                                                                                                                                                            |
+| `duplicate_entry`        | The same job, project or degree appears twice.                                                                                                                                                                                                                                          |
+| `empty_cv`               | The CV has no experience and no projects.                                                                                                                                                                                                                                               |
+| `uncited_text`           | A line cites nothing.                                                                                                                                                                                                                                                                   |
 
 The term and number checks also run on the section headings and month names
 Claude writes for the CV's language.
 
 If the check fails, the app sends the list of problems back to Claude and asks
 for a fix, once. If the second answer also fails, you get an error that lists
-the problems, never an unchecked CV. Saving runs the check again, so a CV whose
-profile was edited or deleted in the meantime is not saved.
+the problems, never an unchecked CV. Saving runs the check again: if the profile
+was deleted in the meantime, or was edited so that it no longer backs every
+line, the CV is not saved.
 
 **Rewritten marks are decided by code**
 ([`src/core/rewritten.ts`](src/core/rewritten.ts)): a line is left unmarked
 only when it cites a single profile item of its own kind and reads the same.
 The headline, merged lines and translated lines are always marked.
 
-**Known limits.** The checker verifies ids, named facts, terms and numbers. It
-cannot judge every paraphrase. A reworded sentence that adds a claim with no
-name and no number ("led the initiative" instead of "helped with it") will not
-be caught by code. The citation rules and Claude's instructions are the defence
-there, and the rewritten marks show you where to look. Hence the warning at the
-top: review every line before you send a CV.
+### Known limits
+
+The checker verifies ids, skills, the keyword and requirement terms Claude took
+from the job ad, and numbers written as digits. It does not read the sentences
+for every fact they state. These can pass the check:
+
+- an employer, certification, tool or other name that Claude writes into a
+  sentence, when it is not one of the terms taken from the job ad;
+- a number spelled out in words ("twelve beds", "three years");
+- a reworded sentence that claims more than its source ("led the initiative"
+  instead of "helped with it").
+
+Citations, Claude's instructions and the code-rendered facts reduce these
+risks; they do not remove them. The rewritten marks show you which lines to
+read most carefully. Hence the warning at the top: review every line before
+you send a CV.
 
 ## The ATS score
 
-The score is a **transparent heuristic, not any vendor's ATS algorithm.** Claude
+The score is a **transparent heuristic, not any vendor's algorithm.** Claude
 only lists the job's keywords. Code computes the score
 ([`src/core/ats.ts`](src/core/ats.ts)) from the finished CV:
 
@@ -162,9 +174,10 @@ validated draft opens in the review form.
   and no framework code, so it is tested directly with made-up fixtures.
 - **Server I/O** ([`src/server`](src/server)): environment, database access,
   the Claude calls, file storage, the NDJSON stream and PDF rendering. Every
-  module is server-only, so the API key never reaches the browser. Everything
-  that crosses a boundary (environment, database JSON, Claude output, uploads)
-  is parsed with Zod.
+  module is server-only, so the API key never reaches the browser. The
+  environment, database JSON and Claude output are parsed with Zod. Uploads are
+  checked by extension, MIME type and file signature
+  ([`src/core/files.ts`](src/core/files.ts)).
 - **App** ([`src/app`](src/app), [`src/components`](src/components)): Next.js
   App Router pages rendered on the server, Server Actions for simple writes,
   and route handlers for the two streaming features and the PDF downloads.
@@ -276,7 +289,8 @@ nurse.
 **4010** and streams recorded answers; the app reaches it because the SDK
 honours `ANTHROPIC_BASE_URL`, so no app code changes for tests. The test run
 reads only the two database URLs from `.env`, and the app under test gets a
-dummy key. Set `E2E_SKIP_BUILD=1` to start an app you have already built with
+dummy key. On a fresh clone, install the browser once first with
+`npx playwright install chromium`. Set `E2E_SKIP_BUILD=1` to start an app you have already built with
 `npm run build`.
 
 The specs cover importing a profile from a developer's CV and a nurse's CV,
@@ -304,12 +318,17 @@ goes to the mock. The Playwright report is uploaded when a run fails.
 TailorCV runs on your machine only. There are no accounts and no hosting.
 
 - Profiles and saved CVs live in your local PostgreSQL.
-- Uploaded CVs are stored on disk in `storage/uploads/`, which is gitignored and
-  never served by the web app. A profile keeps only its latest file, and
-  deleting the profile deletes it.
+- Uploaded CVs are stored on disk under `storage/`, which is gitignored and
+  never served by the web app. A new upload is written to
+  `storage/uploads/pending/` before it is analysed. It is deleted if the
+  analysis fails. When you save the profile it moves to `storage/uploads/`; a
+  profile keeps only its latest file, and deleting the profile deletes it. If
+  you leave the review without saving, the pending file stays until a later
+  import, which deletes pending files older than 24 hours.
 - Your data leaves your machine only to go to the Anthropic API:
-  - **importing a profile** sends the uploaded CV as it is, contact details
-    included, since Claude reads them from it;
+  - **importing a profile** sends the uploaded CV, contact details included,
+    since Claude reads them from it: a PDF as it is, a DOCX converted to HTML
+    first;
   - **generating a CV** sends the profile's summary, experience, projects,
     education and skills, and the job description. Your name and contact
     details are not sent: code adds them to the CV.
