@@ -29,6 +29,7 @@ const APP_PORT = 3100;
 const MOCK_PORT = 4010;
 const APP_URL = `http://127.0.0.1:${APP_PORT}`;
 const MOCK_URL = `http://127.0.0.1:${MOCK_PORT}`;
+const START_COMMAND = `npm run start -- -p ${APP_PORT} -H 127.0.0.1`;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -59,7 +60,11 @@ export default defineConfig({
       stderr: "pipe",
     },
     {
-      command: `npm run build && npm run start -- -p ${APP_PORT} -H 127.0.0.1`,
+      // E2E_SKIP_BUILD=1 starts an app that is already built (the CI build
+      // step); otherwise the app is built first.
+      command: process.env.E2E_SKIP_BUILD
+        ? START_COMMAND
+        : `npm run build && ${START_COMMAND}`,
       // A static file: the database is only reset once both servers are up.
       url: `${APP_URL}/favicon.ico`,
       reuseExistingServer: false,
