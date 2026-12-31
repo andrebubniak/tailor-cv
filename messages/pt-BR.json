@@ -36,7 +36,50 @@
       "done": "Concluído",
       "active": "Em andamento",
       "pending": "Pendente"
+    },
+    "analyze": {
+      "contact": {
+        "label": "Dados de contato",
+        "detail": "Nome, e-mail, telefone e {links, plural, =0 {# links} one {# link} other {# links}}"
+      },
+      "experience": {
+        "label": "Experiência",
+        "detail": "{count, plural, =0 {# cargos encontrados} one {# cargo encontrado} other {# cargos encontrados}}"
+      },
+      "projects": {
+        "label": "Projetos",
+        "detail": "{count, plural, =0 {# projetos encontrados} one {# projeto encontrado} other {# projetos encontrados}}"
+      },
+      "education": {
+        "label": "Formação",
+        "detail": "{count, plural, =0 {# itens encontrados} one {# item encontrado} other {# itens encontrados}}"
+      },
+      "skills": {
+        "label": "Habilidades",
+        "detail": "{count, plural, =0 {# habilidades encontradas} one {# habilidade encontrada} other {# habilidades encontradas}}"
+      }
     }
+  },
+  "fileSize": {
+    "kb": "{size} KB",
+    "mb": "{size} MB"
+  },
+  "errors": {
+    "invalid_input": "Algo na solicitação estava faltando ou é inválido. Confira e tente de novo.",
+    "invalid_file_type": "Este arquivo não é PDF nem DOCX. Escolha um arquivo PDF ou DOCX.",
+    "file_too_large": "Este arquivo tem mais de 5 MB. Escolha um arquivo menor.",
+    "api_key_missing": "A chave da API da Anthropic não está definida. Adicione ANTHROPIC_API_KEY ao .env e reinicie o app.",
+    "api_key_invalid": "Chave da API inválida. Confira ANTHROPIC_API_KEY no .env.",
+    "rate_limited": "Limite de uso atingido. Tente de novo em um minuto.",
+    "connection": "Não foi possível conectar à Anthropic. Confira sua conexão com a internet e tente de novo.",
+    "cut_off": "A resposta foi cortada. Tente de novo.",
+    "refused": "Não foi possível concluir esta solicitação.",
+    "check_failed": "Não foi possível gerar um CV que passe na verificação de não invenção. Tente de novo ou ajuste o perfil.",
+    "ai_invalid": "A resposta não veio no formato esperado. Tente de novo.",
+    "profile_missing": "Este perfil não existe mais.",
+    "profile_changed": "Este perfil mudou depois que o CV foi gerado. Gere o CV de novo.",
+    "not_found": "Esta página ou item não existe.",
+    "unknown": "Algo deu errado. Tente de novo."
   },
   "dialog": {
     "cancel": "Cancelar",
@@ -54,5 +97,42 @@
     "skills": "{count, plural, =0 {# habilidades} one {# habilidade} other {# habilidades}}",
     "updated": "atualizado {time}",
     "meta": "{skills} · {updated}"
+  },
+  "newProfile": {
+    "title": "Novo perfil",
+    "steps": {
+      "upload": "Envio",
+      "analyze": "Análise",
+      "review": "Revisão"
+    },
+    "headings": {
+      "upload": "Envie seu CV",
+      "analyze": "Analisando seu CV",
+      "review": "Revise seu perfil"
+    },
+    "review": {
+      "banner": "Preenchemos isto a partir de {file}. Confira cada campo antes de salvar."
+    }
+  },
+  "upload": {
+    "intro": "O TailorCV lê seu CV e preenche um perfil. Você confere cada campo antes de qualquer coisa ser salva.",
+    "nameLabel": "Nome do perfil",
+    "nameHint": "Ajuda a diferenciar os perfis, por exemplo Frontend ou Backend.",
+    "nameRequired": "Informe um nome para o perfil.",
+    "fileLabel": "Seu CV",
+    "dropHint": "Arraste seu CV para cá ou",
+    "chooseFile": "Escolher arquivo",
+    "fileTypes": "PDF ou DOCX, até 5 MB.",
+    "fileRequired": "Escolha um arquivo PDF ou DOCX.",
+    "ready": "{size} · pronto para analisar",
+    "removeFile": "Remover {name}",
+    "submit": "Analisar CV",
+    "cancel": "Cancelar"
+  },
+  "analyze": {
+    "intro": "Isso costuma levar menos de um minuto. Nada é salvo até você revisar.",
+    "refused": "Não foi possível ler este CV.",
+    "retry": "Tentar de novo",
+    "back": "Voltar ao envio"
   }
 }

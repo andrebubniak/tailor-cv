@@ -36,7 +36,50 @@
       "done": "Done",
       "active": "In progress",
       "pending": "Pending"
+    },
+    "analyze": {
+      "contact": {
+        "label": "Contact details",
+        "detail": "Name, email, phone and {links, plural, one {# link} other {# links}}"
+      },
+      "experience": {
+        "label": "Experience",
+        "detail": "{count, plural, one {# role found} other {# roles found}}"
+      },
+      "projects": {
+        "label": "Projects",
+        "detail": "{count, plural, one {# project found} other {# projects found}}"
+      },
+      "education": {
+        "label": "Education",
+        "detail": "{count, plural, one {# entry found} other {# entries found}}"
+      },
+      "skills": {
+        "label": "Skills",
+        "detail": "{count, plural, one {# skill found} other {# skills found}}"
+      }
     }
+  },
+  "fileSize": {
+    "kb": "{size} KB",
+    "mb": "{size} MB"
+  },
+  "errors": {
+    "invalid_input": "Something in the request was missing or not valid. Check it and try again.",
+    "invalid_file_type": "This file isn't a PDF or DOCX. Choose a PDF or DOCX file.",
+    "file_too_large": "This file is larger than 5 MB. Choose a smaller file.",
+    "api_key_missing": "The Anthropic API key isn't set. Add ANTHROPIC_API_KEY to .env and restart the app.",
+    "api_key_invalid": "API key invalid. Check ANTHROPIC_API_KEY in .env.",
+    "rate_limited": "Rate limited, try again in a minute.",
+    "connection": "Can't reach Anthropic. Check your internet connection and try again.",
+    "cut_off": "The response was cut off. Try again.",
+    "refused": "It wasn't possible to complete this request.",
+    "check_failed": "Couldn't produce a CV that passes the no-fabrication check. Try again or adjust the profile.",
+    "ai_invalid": "The answer didn't have the expected format. Try again.",
+    "profile_missing": "This profile no longer exists.",
+    "profile_changed": "This profile changed after the CV was generated. Generate the CV again.",
+    "not_found": "This page or item doesn't exist.",
+    "unknown": "Something went wrong. Try again."
   },
   "dialog": {
     "cancel": "Cancel",
@@ -54,5 +97,42 @@
     "skills": "{count, plural, one {# skill} other {# skills}}",
     "updated": "updated {time}",
     "meta": "{skills} · {updated}"
+  },
+  "newProfile": {
+    "title": "New profile",
+    "steps": {
+      "upload": "Upload",
+      "analyze": "Analyze",
+      "review": "Review"
+    },
+    "headings": {
+      "upload": "Upload your CV",
+      "analyze": "Analyzing your CV",
+      "review": "Review your profile"
+    },
+    "review": {
+      "banner": "We filled this from {file}. Check every field before saving."
+    }
+  },
+  "upload": {
+    "intro": "TailorCV reads your CV and fills in a profile. You check every field before anything is saved.",
+    "nameLabel": "Profile name",
+    "nameHint": "Helps you tell profiles apart, e.g. Frontend or Backend.",
+    "nameRequired": "Enter a profile name.",
+    "fileLabel": "Your CV",
+    "dropHint": "Drag your CV here, or",
+    "chooseFile": "Choose file",
+    "fileTypes": "PDF or DOCX, up to 5 MB.",
+    "fileRequired": "Choose a PDF or DOCX file.",
+    "ready": "{size} · ready to analyze",
+    "removeFile": "Remove {name}",
+    "submit": "Analyze CV",
+    "cancel": "Cancel"
+  },
+  "analyze": {
+    "intro": "This usually takes under a minute. Nothing is saved until you review it.",
+    "refused": "It wasn't possible to read this CV.",
+    "retry": "Try again",
+    "back": "Back to upload"
   }
 }
