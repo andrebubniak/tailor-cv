@@ -146,15 +146,12 @@
   },
   "newProfile": {
     "title": "New profile",
+    "subtitle": "Upload your current CV. AI reads it, then you review every field.",
+    "back": "Profiles",
     "steps": {
       "upload": "Upload",
       "analyze": "Analyze",
       "review": "Review"
-    },
-    "headings": {
-      "upload": "Upload your CV",
-      "analyze": "Analyzing your CV",
-      "review": "Review your profile"
     },
     "review": {
       "banner": "We filled this from {file}. Check every field before saving."
@@ -170,12 +167,11 @@
     "deleting": "Deleting…"
   },
   "upload": {
-    "intro": "TailorCV reads your CV and fills in a profile. You check every field before anything is saved.",
     "nameLabel": "Profile name",
     "nameHint": "Helps you tell profiles apart, e.g. Nursing or Frontend.",
     "nameRequired": "Enter a profile name.",
-    "fileLabel": "Your CV",
-    "dropHint": "Drag your CV here, or",
+    "dropTitle": "Upload your current CV",
+    "dropHint": "You can also drag your CV here.",
     "chooseFile": "Choose file",
     "fileTypes": "PDF or DOCX, up to 5 MB.",
     "fileRequired": "Choose a PDF or DOCX file.",

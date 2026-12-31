@@ -155,6 +155,10 @@ describe("Edit profile page", () => {
     expect(textbox("Professional summary")).toHaveValue(nurse().summary.text);
     // Straight to the form: no steps, and no "We filled this from" banner.
     expect(screen.queryByText(/Step \d of 3/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Profiles" })).toHaveAttribute(
+      "href",
+      "/profiles",
+    );
     expect(screen.queryByText(/We filled this from/)).toBeNull();
   });
 
@@ -207,6 +211,10 @@ describe("Edit profile page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Editar perfil" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Perfis" })).toHaveAttribute(
+      "href",
+      "/profiles",
+    );
     expect(
       screen.getByRole("button", { name: "Excluir perfil" }),
     ).toBeInTheDocument();
@@ -228,10 +236,14 @@ describe("Edit profile — Upload a different CV", () => {
     await toUpload(user);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Upload your CV" }),
+      screen.getByRole("group", { name: "Step 1 of 3 · Upload" }),
     ).toHaveFocus();
+    // Still the edit page: one h1, the same title.
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Edit profile" }),
+    ).toBeInTheDocument();
     expect(textbox("Profile name")).toHaveValue("ER nursing");
-    expect(screen.getByText("Step 1 of 3 · Upload")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete profile" })).toBeNull();
   });
 

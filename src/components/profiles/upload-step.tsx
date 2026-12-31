@@ -3,7 +3,13 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 
-import { IconAlert, IconFile, IconUpload, IconX } from "@/components/icons";
+import {
+  IconAlert,
+  IconFile,
+  IconSparkle,
+  IconUpload,
+  IconX,
+} from "@/components/icons";
 import { useErrorMessage } from "@/components/stream/error-message";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -76,7 +82,8 @@ export function UploadStep({
 
   const id = useId();
   const nameId = `${id}-name`;
-  const labelId = `${id}-label`;
+  const titleId = `${id}-title`;
+  const dragId = `${id}-drag`;
   const typesId = `${id}-types`;
   const errorId = `${id}-error`;
 
@@ -123,10 +130,8 @@ export function UploadStep({
   const describedBy = [typesId, fileError && errorId].filter(Boolean).join(" ");
 
   return (
-    <form noValidate onSubmit={submit}>
+    <form noValidate onSubmit={submit} className="flex flex-col gap-6">
       <Card className="flex flex-col gap-6">
-        <p className="text-body text-ink-muted">{t("intro")}</p>
-
         <TextField
           id={nameId}
           label={t("nameLabel")}
@@ -140,12 +145,10 @@ export function UploadStep({
         />
 
         <div className="flex flex-col gap-1.5">
-          <p id={labelId} className="text-label text-ink">
-            {t("fileLabel")}
-          </p>
           <div
             role="group"
-            aria-labelledby={labelId}
+            aria-labelledby={titleId}
+            aria-describedby={dragId}
             onDragOver={(event) => {
               event.preventDefault();
               setDragging(true);
@@ -159,8 +162,18 @@ export function UploadStep({
                 : "border-border bg-background",
             )}
           >
-            <IconUpload className="text-primary size-8" />
-            <p className="text-body text-ink">{t("dropHint")}</p>
+            <span className="bg-primary-subtle flex size-12 items-center justify-center rounded-full">
+              <IconUpload className="text-primary size-6" />
+            </span>
+            <h2 id={titleId} className="text-title-s text-ink">
+              {t("dropTitle")}
+            </h2>
+            <p id={dragId} className="sr-only">
+              {t("dropHint")}
+            </p>
+            <p id={typesId} className="text-body-s text-ink-muted">
+              {t("fileTypes")}
+            </p>
             <label
               className={cn(
                 buttonClasses("secondary"),
@@ -184,9 +197,6 @@ export function UploadStep({
                 }}
               />
             </label>
-            <p id={typesId} className="text-body-s text-ink-muted">
-              {t("fileTypes")}
-            </p>
           </div>
 
           {file && (
@@ -220,20 +230,24 @@ export function UploadStep({
             </p>
           )}
         </div>
-
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          {onCancel ? (
-            <Button variant="secondary" onClick={onCancel}>
-              {t("cancel")}
-            </Button>
-          ) : (
-            <Button href="/profiles" variant="secondary">
-              {t("cancel")}
-            </Button>
-          )}
-          <Button type="submit">{t("submit")}</Button>
-        </div>
       </Card>
+
+      {/* Below the card: full width and stacked on phones, in a row from sm. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Button type="submit">
+          <IconSparkle className="size-5" />
+          {t("submit")}
+        </Button>
+        {onCancel ? (
+          <Button variant="ghost" onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+        ) : (
+          <Button href="/profiles" variant="ghost">
+            {t("cancel")}
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

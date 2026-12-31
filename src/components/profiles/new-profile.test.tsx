@@ -61,6 +61,8 @@ const setup = () => userEvent.setup({ applyAccept: false });
 const fileInput = () => screen.getByLabelText("Choose file");
 const nameInput = () => screen.getByRole("textbox", { name: "Profile name" });
 const analyzeButton = () => screen.getByRole("button", { name: "Analyze CV" });
+/** The stepper, which takes focus on every step change. */
+const stepGroup = (name: string) => screen.getByRole("group", { name });
 
 const ANALYZE_IDS = [
   "contact",
@@ -84,6 +86,60 @@ function progressEvent(
 }
 
 describe("UploadStep", () => {
+  const follows = (a: Element, b: Element) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it("shows the drop zone: heading, size hint, then Choose file", () => {
+    renderWithIntl(<UploadStep initialName="" onAnalyze={vi.fn()} />);
+
+    const zone = screen.getByRole("group", { name: "Upload your current CV" });
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Upload your current CV" }),
+    ).toBeVisible();
+    // Dragging is described for assistive tech too.
+    expect(zone).toHaveAccessibleDescription("You can also drag your CV here.");
+    const hint = screen.getByText("PDF or DOCX, up to 5 MB.");
+    expect(zone).toContainElement(hint);
+    expect(follows(hint, fileInput())).toBe(true);
+    expect(fileInput()).toHaveAccessibleDescription("PDF or DOCX, up to 5 MB.");
+  });
+
+  it("puts Analyze CV, then Cancel as a link, below the card", () => {
+    renderWithIntl(<UploadStep initialName="" onAnalyze={vi.fn()} />);
+
+    const form = analyzeButton().closest("form")!;
+    const card = [...form.children].find((child) =>
+      child.contains(nameInput()),
+    )!;
+    expect(card).not.toContainElement(analyzeButton());
+    const cancel = screen.getByRole("link", { name: "Cancel" });
+    expect(cancel).toHaveAttribute("href", "/profiles");
+    expect(card).not.toContainElement(cancel);
+    expect(follows(card, analyzeButton())).toBe(true);
+    expect(follows(analyzeButton(), cancel)).toBe(true);
+  });
+
+  it("makes Cancel a button when it goes back to a saved profile", async () => {
+    const user = setup();
+    const onCancel = vi.fn();
+    renderWithIntl(
+      <UploadStep initialName="" onAnalyze={vi.fn()} onCancel={onCancel} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it("is translated: drop zone and actions", () => {
+    renderWithIntl(<UploadStep initialName="" onAnalyze={vi.fn()} />, "pt-BR");
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Envie seu CV atual" }),
+    ).toBeVisible();
+    expect(screen.getByText("PDF ou DOCX, até 5 MB.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Cancelar" })).toBeVisible();
+  });
+
   it("requires a profile name", async () => {
     const user = setup();
     const onAnalyze = vi.fn();
@@ -239,6 +295,27 @@ describe("UploadStep", () => {
 });
 
 describe("AnalyzeStep", () => {
+  it("puts Try again, then Back to upload as a link-style button, below the card", () => {
+    renderWithIntl(
+      <AnalyzeStep
+        progress={[]}
+        error="cut_off"
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    const alert = screen.getByRole("alert");
+    const retry = screen.getByRole("button", { name: "Try again" });
+    const back = screen.getByRole("button", { name: "Back to upload" });
+    const card = alert.closest(".rounded-xl")!;
+    expect(card).not.toContainElement(retry);
+    expect(card).not.toContainElement(back);
+    expect(
+      retry.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("shows the progress list from the start, at 0 %", () => {
     renderWithIntl(
       <AnalyzeStep
@@ -416,9 +493,11 @@ describe("New profile page", () => {
   it("starts on the upload step of a three-step stepper", () => {
     renderWithIntl(<NewProfilePage />);
 
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(
-      screen.getByRole("heading", { level: 1, name: "Upload your CV" }),
+      screen.getByRole("heading", { level: 1, name: "New profile" }),
     ).toBeInTheDocument();
+    expect(stepGroup("Step 1 of 3 · Upload")).toBeInTheDocument();
     const current = screen
       .getAllByRole("listitem")
       .find((item) => item.getAttribute("aria-current") === "step");
@@ -441,15 +520,14 @@ describe("New profile page", () => {
     expect(stream.fetchMock).not.toHaveBeenCalled();
   });
 
-  it("posts the file, moves focus to the analyze heading and streams progress", async () => {
+  it("posts the file, moves focus to the stepper and streams progress", async () => {
     const user = setup();
     await startAnalysis(user);
 
-    const heading = screen.getByRole("heading", {
-      level: 1,
-      name: "Analyzing your CV",
-    });
-    expect(heading).toHaveFocus();
+    expect(stepGroup("Step 2 of 3 · Analyze")).toHaveFocus();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "New profile" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Step 2 of 3 · Analyze")).toBeInTheDocument();
 
     const [input, init] = stream.fetchMock.mock.calls[0] ?? [];
@@ -466,7 +544,7 @@ describe("New profile page", () => {
     );
   });
 
-  it("hands the draft to the review step and focuses its heading", async () => {
+  it("hands the draft to the review step and focuses the stepper", async () => {
     const user = setup();
     await startAnalysis(user);
 
@@ -474,11 +552,10 @@ describe("New profile page", () => {
     stream.send(resultEvent);
     stream.end();
 
-    const heading = await screen.findByRole("heading", {
-      level: 1,
-      name: "Review your profile",
-    });
-    await waitFor(() => expect(heading).toHaveFocus());
+    await waitFor(() =>
+      expect(stepGroup("Step 3 of 3 · Review")).toHaveFocus(),
+    );
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(
       screen.getByText(
         `We filled this from ${NURSE_FILE}. Check every field before saving.`,
@@ -500,10 +577,8 @@ describe("New profile page", () => {
     );
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    // The button is gone; focus goes to the heading, not to <body>.
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Analyzing your CV" }),
-    ).toHaveFocus();
+    // The button is gone; focus goes to the stepper, not to <body>.
+    expect(stepGroup("Step 2 of 3 · Analyze")).toHaveFocus();
     await waitFor(() => expect(stream.fetchMock).toHaveBeenCalledTimes(2));
     expect((stream.bodies[1]?.get("file") as File).name).toBe(NURSE_FILE);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -524,11 +599,7 @@ describe("New profile page", () => {
       await screen.findByRole("button", { name: "Back to upload" }),
     );
 
-    const heading = screen.getByRole("heading", {
-      level: 1,
-      name: "Upload your CV",
-    });
-    expect(heading).toHaveFocus();
+    expect(stepGroup("Step 1 of 3 · Upload")).toHaveFocus();
     expect(nameInput()).toHaveValue("Nursing");
     expect(screen.queryByText(NURSE_FILE)).toBeNull();
   });
@@ -568,9 +639,7 @@ describe("New profile page", () => {
       await screen.findByRole("button", { name: "Upload a different CV" }),
     );
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Upload your CV" }),
-    ).toHaveFocus();
+    expect(stepGroup("Step 1 of 3 · Upload")).toHaveFocus();
     expect(nameInput()).toHaveValue("Nursing");
     expect(screen.queryByText(NURSE_FILE)).toBeNull();
   });
@@ -649,12 +718,51 @@ describe("New profile page", () => {
   it("is translated", async () => {
     renderWithIntl(<NewProfilePage />, "pt-BR");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Envie seu CV" }),
+      screen.getByRole("heading", { level: 1, name: "Novo perfil" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Envie seu CV atual. A IA o lê, depois você revisa cada campo.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Perfis" })).toHaveAttribute(
+      "href",
+      "/profiles",
+    );
     expect(
       screen.getByRole("button", { name: "Analisar CV" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Etapa 1 de 3 · Envio")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute(
+      "href",
+      "/profiles",
+    );
+    expect(
+      screen.getByRole("group", { name: "Envie seu CV atual" }),
+    ).toHaveAccessibleDescription("Você também pode arrastar seu CV até aqui.");
+    expect(stepGroup("Etapa 1 de 3 · Envio")).toBeInTheDocument();
+  });
+
+  it("opens with a back link, the title, the subtitle, then the stepper", () => {
+    renderWithIntl(<NewProfilePage />);
+
+    const back = screen.getByRole("link", { name: "Profiles" });
+    const title = screen.getByRole("heading", {
+      level: 1,
+      name: "New profile",
+    });
+    const subtitle = screen.getByText(
+      "Upload your current CV. AI reads it, then you review every field.",
+    );
+    const stepper = stepGroup("Step 1 of 3 · Upload");
+
+    expect(back).toHaveAttribute("href", "/profiles");
+    const order = [back, title, subtitle, stepper];
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1]!.compareDocumentPosition(order[i]!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 });
 

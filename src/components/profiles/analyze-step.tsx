@@ -77,11 +77,11 @@ export function AnalyzeStep({
   });
 
   return (
-    <Card className="flex flex-col gap-6">
-      <p className="text-body text-ink-muted">{t("intro")}</p>
-      <ProgressList items={items} percent={percent} />
-      {error !== null && (
-        <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <Card className="flex flex-col gap-6">
+        <p className="text-body text-ink-muted">{t("intro")}</p>
+        <ProgressList items={items} percent={percent} />
+        {error !== null && (
           <p
             role="alert"
             className="bg-danger-subtle text-body text-danger flex gap-2 rounded-lg p-3"
@@ -90,14 +90,17 @@ export function AnalyzeStep({
             {/* A refusal on this step means the CV could not be read. */}
             {error === "refused" ? t("refused") : errorMessage(error)}
           </p>
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={onBack}>
-              {t("back")}
-            </Button>
-            <Button onClick={onRetry}>{t("retry")}</Button>
-          </div>
+        )}
+      </Card>
+      {error !== null && (
+        // The same action row as the upload step, below the card.
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Button onClick={onRetry}>{t("retry")}</Button>
+          <Button variant="ghost" onClick={onBack}>
+            {t("back")}
+          </Button>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

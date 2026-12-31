@@ -146,15 +146,12 @@
   },
   "newProfile": {
     "title": "Novo perfil",
+    "subtitle": "Envie seu CV atual. A IA o lê, depois você revisa cada campo.",
+    "back": "Perfis",
     "steps": {
       "upload": "Envio",
       "analyze": "Análise",
       "review": "Revisão"
-    },
-    "headings": {
-      "upload": "Envie seu CV",
-      "analyze": "Analisando seu CV",
-      "review": "Revise seu perfil"
     },
     "review": {
       "banner": "Preenchemos isto a partir de {file}. Confira cada campo antes de salvar."
@@ -170,12 +167,11 @@
     "deleting": "Excluindo…"
   },
   "upload": {
-    "intro": "O TailorCV lê seu CV e preenche um perfil. Você confere cada campo antes de qualquer coisa ser salva.",
     "nameLabel": "Nome do perfil",
     "nameHint": "Ajuda a diferenciar os perfis, ex.: Enfermagem ou Frontend.",
     "nameRequired": "Informe um nome para o perfil.",
-    "fileLabel": "Seu CV",
-    "dropHint": "Arraste seu CV para cá ou",
+    "dropTitle": "Envie seu CV atual",
+    "dropHint": "Você também pode arrastar seu CV até aqui.",
     "chooseFile": "Escolher arquivo",
     "fileTypes": "PDF ou DOCX, até 5 MB.",
     "fileRequired": "Escolha um arquivo PDF ou DOCX.",

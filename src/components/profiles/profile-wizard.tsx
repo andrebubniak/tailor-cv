@@ -3,6 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useReducer, useRef, type ReactNode } from "react";
 
+import Link from "next/link";
+
+import { IconChevronLeft } from "@/components/icons";
 import { useNdjsonRequest } from "@/components/stream/use-ndjson";
 import { Stepper } from "@/components/ui/stepper";
 import type { ErrorCode } from "@/core/errors";
@@ -178,13 +181,16 @@ export function ProfileWizard({
   };
   const { run, abort } = useNdjsonRequest();
 
+  // On a step change focus goes to the stepper, which names the new step;
+  // with no stepper (edit mode, back on the saved profile), to the title.
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const stepperRef = useRef<HTMLDivElement>(null);
   const shownStep = useRef(state.step);
   useEffect(() => {
     // Not on the first render: the page has just loaded.
     if (shownStep.current === state.step) return;
     shownStep.current = state.step;
-    headingRef.current?.focus();
+    (stepperRef.current ?? headingRef.current)?.focus();
   }, [state.step]);
 
   async function analyze(file: File) {
@@ -227,15 +233,28 @@ export function ProfileWizard({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 md:px-12 md:py-10">
+      <div className="flex flex-col items-start gap-2">
+        <Link
+          href="/profiles"
+          className="text-body-s text-primary -mx-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 font-semibold hover:underline"
+        >
+          <IconChevronLeft className="size-4" />
+          {t("back")}
+        </Link>
+        <h1 ref={headingRef} tabIndex={-1} className="text-title-xl text-ink">
+          {profile ? tEdit("title") : t("title")}
+        </h1>
+        {!editingSaved && (
+          <p className="text-body text-ink-muted">{t("subtitle")}</p>
+        )}
+      </div>
       {!editingSaved && (
         <Stepper
+          ref={stepperRef}
           steps={STEPS.map((step) => t(`steps.${step}`))}
           current={STEPS.indexOf(state.step)}
         />
       )}
-      <h1 ref={headingRef} tabIndex={-1} className="text-title-xl text-ink">
-        {editingSaved ? tEdit("title") : t(`headings.${state.step}`)}
-      </h1>
 
       {state.step === "upload" && (
         <UploadStep
@@ -263,7 +282,7 @@ export function ProfileWizard({
             if (current.step !== "analyze" || current.error === null) return;
             dispatch({ type: "retry" });
             // The button goes away with the error; keep focus on the step.
-            headingRef.current?.focus();
+            stepperRef.current?.focus();
             void analyze(current.file);
           }}
           onBack={() => {

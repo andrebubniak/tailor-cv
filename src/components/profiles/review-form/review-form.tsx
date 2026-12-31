@@ -361,7 +361,10 @@ export function ReviewForm({
           onChange={(skills) => set({ skills })}
         />
 
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Button type="submit" disabled={pending || disabled}>
+            {pending ? t("saving") : t("save")}
+          </Button>
           {onUploadDifferent && (
             <Button
               variant="secondary"
@@ -371,9 +374,6 @@ export function ReviewForm({
               {t("uploadDifferent")}
             </Button>
           )}
-          <Button type="submit" disabled={pending || disabled}>
-            {pending ? t("saving") : t("save")}
-          </Button>
         </div>
       </form>
     </ReviewFormContext>

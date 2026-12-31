@@ -500,6 +500,15 @@ describe("ReviewForm — save", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("puts Save profile first, then Upload a different CV", () => {
+    renderForm({ onUploadDifferent: vi.fn() });
+
+    expect(
+      saveButton().compareDocumentPosition(button("Upload a different CV")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("is translated", () => {
     renderForm({ locale: "pt-BR" });
     expect(button("Salvar perfil")).toBeInTheDocument();
