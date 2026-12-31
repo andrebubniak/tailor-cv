@@ -146,13 +146,22 @@ type ProfileWizardProps = {
   profile?: EditedProfile;
   /** Shown under the review form (edit mode: Delete profile). */
   reviewFooter?: ReactNode;
+  /** Locks the review form's Save and "Upload a different CV". */
+  reviewDisabled?: boolean;
+  /** Told when a save of the review form starts and when it fails. */
+  onSavePendingChange?: (pending: boolean) => void;
 };
 
 /**
  * The profile flow: upload a CV, watch it being read, review the draft. In
  * edit mode it starts at review, with the saved profile.
  */
-export function ProfileWizard({ profile, reviewFooter }: ProfileWizardProps) {
+export function ProfileWizard({
+  profile,
+  reviewFooter,
+  reviewDisabled = false,
+  onSavePendingChange,
+}: ProfileWizardProps) {
   const t = useTranslations("newProfile");
   const tEdit = useTranslations("editProfile");
   const [state, dispatchToReact] = useReducer(
@@ -273,6 +282,10 @@ export function ProfileWizard({ profile, reviewFooter }: ProfileWizardProps) {
             }}
             {...(profile && { profileId: profile.id })}
             {...(state.draft.upload && { upload: state.draft.upload })}
+            disabled={reviewDisabled}
+            {...(onSavePendingChange && {
+              onPendingChange: onSavePendingChange,
+            })}
             onUploadDifferent={(profileName) => {
               if (latest.current.step !== "review") return;
               dispatch({ type: "uploadDifferent", profileName });

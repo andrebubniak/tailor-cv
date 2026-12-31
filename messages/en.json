@@ -119,7 +119,7 @@
     "metaTitle": "Edit {name}",
     "delete": "Delete profile",
     "deleteTitle": "Delete “{name}”?",
-    "deleteDescription": "The profile and its stored CV file are removed. CVs you saved from it are kept.",
+    "deleteDescription": "The profile and the CV file you uploaded will be deleted. CVs you saved from it are kept.",
     "deleteConfirm": "Delete",
     "deleting": "Deleting…"
   },

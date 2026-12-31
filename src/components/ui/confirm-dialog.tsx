@@ -15,6 +15,8 @@ type ConfirmDialogProps = {
   triggerLabel: ReactNode;
   triggerVariant?: ButtonVariant;
   triggerClassName?: string;
+  /** Disables the trigger, e.g. while another action on the item runs. */
+  disabled?: boolean;
 };
 
 /**
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   triggerLabel,
   triggerVariant = "danger",
   triggerClassName,
+  disabled = false,
 }: ConfirmDialogProps) {
   const t = useTranslations("dialog");
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -61,6 +64,7 @@ export function ConfirmDialog({
         ref={triggerRef}
         variant={triggerVariant}
         className={triggerClassName}
+        disabled={disabled}
         onClick={open}
       >
         {triggerLabel}

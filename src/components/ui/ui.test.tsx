@@ -314,6 +314,22 @@ describe("ConfirmDialog", () => {
     return { trigger, dialog };
   }
 
+  it("keeps a disabled trigger from opening the dialog", async () => {
+    renderWithIntl(
+      <ConfirmDialog
+        title="Delete “Wound care”?"
+        onConfirm={vi.fn()}
+        triggerLabel="Delete profile"
+        disabled
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Delete profile" });
+
+    expect(trigger).toBeDisabled();
+    await userEvent.click(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("opens on the trigger, named after the item", async () => {
     renderDialog();
 

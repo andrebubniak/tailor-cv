@@ -40,6 +40,10 @@ type ReviewFormProps = {
   upload?: { pendingFileKey: string; sourceFileName: string };
   /** Shows "Upload a different CV"; gets the profile name as typed. */
   onUploadDifferent?: (profileName: string) => void;
+  /** Locks Save and "Upload a different CV" (edit: while deleting). */
+  disabled?: boolean;
+  /** Told when a save starts and when it ends without leaving the page. */
+  onPendingChange?: (pending: boolean) => void;
 };
 
 /** The field a path names; for a list item without one, the nearest parent. */
@@ -143,6 +147,8 @@ export function ReviewForm({
   profileId,
   upload,
   onUploadDifferent,
+  disabled = false,
+  onPendingChange,
 }: ReviewFormProps) {
   const t = useTranslations("profileForm");
   const tAll = useTranslations();
@@ -230,7 +236,7 @@ export function ReviewForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving.current) return;
+    if (saving.current || disabled) return;
     const values: ProfileForm = {
       ...fromEditor(state),
       ...(profileId !== undefined && { profileId }),
@@ -244,6 +250,7 @@ export function ReviewForm({
     }
 
     saving.current = true;
+    onPendingChange?.(true);
     startTransition(async () => {
       let result: SaveProfileResult;
       try {
@@ -257,6 +264,7 @@ export function ReviewForm({
         return;
       }
       saving.current = false;
+      onPendingChange?.(false);
       if (result.code !== undefined) {
         setErrors(result.fieldErrors);
         setFailure(result.code);
@@ -357,13 +365,13 @@ export function ReviewForm({
           {onUploadDifferent && (
             <Button
               variant="secondary"
-              disabled={pending}
+              disabled={pending || disabled}
               onClick={() => onUploadDifferent(state.name)}
             >
               {t("uploadDifferent")}
             </Button>
           )}
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending || disabled}>
             {pending ? t("saving") : t("save")}
           </Button>
         </div>

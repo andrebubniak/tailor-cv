@@ -119,7 +119,7 @@
     "metaTitle": "Editar {name}",
     "delete": "Excluir perfil",
     "deleteTitle": "Excluir “{name}”?",
-    "deleteDescription": "O perfil e o arquivo do CV guardado são excluídos. Os CVs que você salvou a partir dele continuam.",
+    "deleteDescription": "O perfil e o arquivo do CV enviado serão excluídos. Os CVs que você salvou a partir dele serão mantidos.",
     "deleteConfirm": "Excluir",
     "deleting": "Excluindo…"
   },

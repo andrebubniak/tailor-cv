@@ -11,28 +11,72 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import { ProfileWizard, type EditedProfile } from "./profile-wizard";
 
-/** Edit mode: the saved profile in the review form, and Delete profile. */
+type Busy = "save" | "delete" | null;
+
+/**
+ * Edit mode: the saved profile in the review form, and Delete profile. Save
+ * and delete lock each other out: a save that moves a new file in while the
+ * profile is being deleted could leave a file no profile points to.
+ */
 export function EditProfile({ profile }: { profile: EditedProfile }) {
+  const [busy, setBusy] = useState<Busy>(null);
+  // The same, set at once, for a click that comes before React re-renders.
+  const lock = useRef<Busy>(null);
+  const set = (next: Busy) => {
+    lock.current = next;
+    setBusy(next);
+  };
+
   return (
     <ProfileWizard
       profile={profile}
-      reviewFooter={<DeleteProfile id={profile.id} name={profile.name} />}
+      reviewDisabled={busy === "delete"}
+      onSavePendingChange={(pending) => set(pending ? "save" : null)}
+      reviewFooter={
+        <DeleteProfile
+          id={profile.id}
+          name={profile.name}
+          disabled={busy !== null}
+          deleting={busy === "delete"}
+          onStart={() => {
+            if (lock.current !== null) return false;
+            set("delete");
+            return true;
+          }}
+          onFailed={() => set(null)}
+        />
+      }
     />
   );
 }
 
+type DeleteProfileProps = {
+  id: string;
+  name: string;
+  /** While saving or deleting. */
+  disabled: boolean;
+  deleting: boolean;
+  /** Takes the lock; false when a save holds it. */
+  onStart: () => boolean;
+  onFailed: () => void;
+};
+
 /** "Delete profile" at the bottom of the page, behind a confirm dialog. */
-function DeleteProfile({ id, name }: { id: string; name: string }) {
+function DeleteProfile({
+  id,
+  name,
+  disabled,
+  deleting,
+  onStart,
+  onFailed,
+}: DeleteProfileProps) {
   const t = useTranslations("editProfile");
   const errorMessage = useErrorMessage();
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
-  // Set at once, so a second confirm before React re-renders does nothing.
-  const deleting = useRef(false);
 
   function confirm() {
-    if (deleting.current) return;
-    deleting.current = true;
+    if (!onStart()) return;
     setFailed(false);
     startTransition(async () => {
       try {
@@ -41,7 +85,7 @@ function DeleteProfile({ id, name }: { id: string; name: string }) {
       } catch (error) {
         // The redirect itself arrives as an error; let Next handle it.
         unstable_rethrow(error);
-        deleting.current = false;
+        onFailed();
         setFailed(true);
       }
     });
@@ -54,6 +98,7 @@ function DeleteProfile({ id, name }: { id: string; name: string }) {
         description={t("deleteDescription")}
         confirmLabel={t("deleteConfirm")}
         onConfirm={confirm}
+        disabled={disabled}
         triggerLabel={
           <>
             <IconTrash className="size-5" />
@@ -62,7 +107,7 @@ function DeleteProfile({ id, name }: { id: string; name: string }) {
         }
       />
       <div role="status" className="text-body text-ink-muted">
-        {pending && (
+        {deleting && (
           <span className="flex items-center gap-2">
             <IconSpinner className="size-5 shrink-0 motion-safe:animate-spin" />
             {t("deleting")}

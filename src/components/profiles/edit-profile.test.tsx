@@ -7,7 +7,11 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deleteProfile, saveProfile } from "@/app/actions/profiles";
+import {
+  deleteProfile,
+  saveProfile,
+  type SaveProfileResult,
+} from "@/app/actions/profiles";
 import EditProfilePage from "@/app/profiles/[id]/page";
 import {
   ProfileContentSchema,
@@ -294,7 +298,7 @@ describe("Edit profile — Delete profile", () => {
 
     expect(dialog()).toHaveAccessibleName("Delete “Nursing”?");
     expect(dialog()).toHaveAccessibleDescription(
-      "The profile and its stored CV file are removed. CVs you saved from it are kept.",
+      "The profile and the CV file you uploaded will be deleted. CVs you saved from it are kept.",
     );
     expect(
       within(dialog()).getByRole("button", { name: "Cancel" }),
@@ -336,6 +340,62 @@ describe("Edit profile — Delete profile", () => {
     expect(deleteProfile).toHaveBeenCalledExactlyOnceWith(NURSE_ID);
     // The action redirects to Profiles; until then, say what is happening.
     expect(await screen.findByRole("status")).toHaveTextContent("Deleting…");
+  });
+
+  const deleteTrigger = () =>
+    screen.getByRole("button", { name: "Delete profile" });
+
+  it("cannot be started while a save is running, and can after it fails", async () => {
+    const user = setup();
+    let finish: (value: SaveProfileResult) => void = () => {};
+    vi.mocked(saveProfile).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await openEditPage();
+
+    await user.click(screen.getByRole("button", { name: "Save profile" }));
+
+    expect(deleteTrigger()).toBeDisabled();
+    await user.click(deleteTrigger());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(deleteProfile).not.toHaveBeenCalled();
+
+    finish({ ok: false, code: "unknown", fieldErrors: {} });
+    await waitFor(() => expect(deleteTrigger()).toBeEnabled());
+  });
+
+  it("locks Save, Upload a different CV and itself while deleting", async () => {
+    const user = setup();
+    vi.mocked(deleteProfile).mockReturnValue(new Promise(() => {}));
+    await openEditPage();
+
+    await user.click(deleteTrigger());
+    await user.click(within(dialog()).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(deleteTrigger()).toBeDisabled());
+    expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Upload a different CV" }),
+    ).toBeDisabled();
+    await user.click(deleteTrigger());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(deleteProfile).toHaveBeenCalledOnce();
+    expect(saveProfile).not.toHaveBeenCalled();
+  });
+
+  it("unlocks the form again when the delete fails", async () => {
+    const user = setup();
+    vi.mocked(deleteProfile).mockRejectedValue(new Error("db down"));
+    await openEditPage();
+
+    await user.click(deleteTrigger());
+    await user.click(within(dialog()).getByRole("button", { name: "Delete" }));
+
+    await screen.findByRole("alert");
+    expect(deleteTrigger()).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save profile" })).toBeEnabled();
   });
 
   it("shows an error when the delete fails", async () => {
