@@ -226,6 +226,18 @@ Why the pins:
   release candidate. The three Prisma packages are pinned to the same exact
   version so the CLI, client and PostgreSQL adapter always match.
 
+**Known `npm audit` findings.** `npm audit` reports four high-severity issues,
+all inside the Prisma 7.10.1 command-line tool. They do not affect TailorCV:
+
+- [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9) is
+  in `mysql2`, the MySQL driver. TailorCV uses PostgreSQL and never loads it.
+- [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw) is a
+  slow-regex issue in `effect`, which Prisma uses to read its own config file.
+  That file is part of this repository, not user input.
+
+npm's only automatic fix is Prisma 8, which would break the pin above. These
+will go away once a patched Prisma 7 release is out.
+
 ## Running locally
 
 You need **Node.js 24.15 or later**, **PostgreSQL 16** and an
