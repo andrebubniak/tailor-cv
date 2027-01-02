@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deleteCv } from "@/app/actions/cvs";
 import CvDetailPage from "@/app/cvs/[id]/page";
@@ -262,6 +262,15 @@ describe("CvsOverview", () => {
 });
 
 describe("My CVs page", () => {
+  // The pages read the clock; pin it so the dates render the same every year.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("waits for a request, then lists the CVs from the database in its order", async () => {
     db.list.mockResolvedValue([nurseCv, janeCv]);
 
@@ -279,6 +288,15 @@ describe("My CVs page", () => {
 });
 
 describe("CV detail page", () => {
+  // The pages read the clock; pin it so the dates render the same every year.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const page = (id: string) =>
     CvDetailPage({ params: Promise.resolve({ id }) });
 

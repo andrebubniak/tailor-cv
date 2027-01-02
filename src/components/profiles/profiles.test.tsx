@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProfilesPage from "@/app/profiles/page";
 import type { ProfileSummary } from "@/server/db/profiles";
@@ -326,8 +326,14 @@ describe("ProfilesOverview", () => {
 });
 
 describe("Profiles page", () => {
+  // The page reads the clock; pin it so its dates render the same every year.
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
     vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("waits for a request, then lists the profiles from the database", async () => {
