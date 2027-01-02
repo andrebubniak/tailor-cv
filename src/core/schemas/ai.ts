@@ -15,7 +15,9 @@ import {
 // Plain ints: the API does not enforce numeric bounds, so a bound here would
 // turn a typo such as 2201 into an invalid extraction. draftToInput drops
 // years outside the profile's range instead.
-const year = z.int();
+// The description reaches Claude in the JSON schema. A new schema per field,
+// so each field carries it instead of sharing a reference.
+const year = () => z.int().nullable().describe("4-digit year or null");
 export const ProfileDraftSchema = z.object({
   contact: z.object({
     fullName: z.string(),
@@ -51,8 +53,8 @@ export const ProfileDraftSchema = z.object({
     z.object({
       degree: z.string(),
       institution: z.string(),
-      startYear: year.nullable(),
-      endYear: year.nullable(),
+      startYear: year(),
+      endYear: year(),
     }),
   ),
   skills: z.array(z.string()),

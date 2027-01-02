@@ -174,6 +174,21 @@ describe("ProfileDraftSchema", () => {
     ).toEqual(["role", "company", "start", "end", "current", "bullets"]);
   });
 
+  it("describes the year format to Claude", () => {
+    const { schema } = zodOutputFormat(ProfileDraftSchema);
+    const education = (
+      schema as {
+        properties: {
+          education: {
+            items: { properties: Record<string, { description?: string }> };
+          };
+        };
+      }
+    ).properties.education.items.properties;
+    expect(education.startYear?.description).toBe("4-digit year or null");
+    expect(education.endYear?.description).toBe("4-digit year or null");
+  });
+
   it("builds a Claude output format", () => {
     const format = zodOutputFormat(ProfileDraftSchema);
     expect(format.type).toBe("json_schema");
