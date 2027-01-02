@@ -162,8 +162,12 @@ describe("renderCvPdf", () => {
       renderCvPdf(flagAll(doc, true)),
       renderCvPdf(doc),
     ]);
-    expect(pdfPageContents(all)).toEqual(pdfPageContents(none));
-    expect(pdfPageContents(real)).toEqual(pdfPageContents(none));
+    // Pages with drawing on them, so equal contents cannot be two empty lists.
+    const pages = pdfPageContents(none);
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) expect(page).not.toBe("");
+    expect(pdfPageContents(all)).toEqual(pages);
+    expect(pdfPageContents(real)).toEqual(pages);
   });
 
   it("does not hyphenate words at line ends", async () => {
