@@ -36,6 +36,30 @@ describe("extractNames", () => {
     expect(extractNames("Nurse – Patient care", "en")).toEqual([]);
   });
 
+  it.each([
+    [
+      "en",
+      "Trained under Dr. Lakemont at St. Brigid, later Acme Inc. Marlow",
+      ["Lakemont", "Brigid", "Acme", "Marlow"],
+    ],
+    ["en", "Sold to Harbor Ltd. Vance and Co.", ["Harbor", "Vance"]],
+    [
+      "pt-BR",
+      "Atendeu o Sr. Lakemont e a Sra. Vance com a Dra. Brigid",
+      ["Lakemont", "Vance", "Brigid"],
+    ],
+    [
+      "es",
+      "Trabajó con el Sr. Lakemont y la Dra. Brigid",
+      ["Lakemont", "Brigid"],
+    ],
+  ])(
+    "does not end a sentence at a title or company abbreviation (%s)",
+    (language, text, names) => {
+      expect(extractNames(text, language)).toEqual(names);
+    },
+  );
+
   it("still finds an acronym or mixed-case word that starts a sentence", () => {
     expect(extractNames("ACLS certified. PostgreSQL tuned.", "en")).toEqual([
       "ACLS",

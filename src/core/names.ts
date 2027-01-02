@@ -11,11 +11,42 @@ const NAME_WORD =
   /[\p{Lu}\p{Ll}\p{Lt}\p{N}](?:[\p{Lu}\p{Ll}\p{Lt}\p{M}\p{N}]|[.+#&'’](?=[\p{Lu}\p{Ll}\p{Lt}\p{N}]))*[+#]*/gu;
 const POSSESSIVE = /['’]s$/u;
 
+// Titles and company abbreviations in English, Portuguese and Spanish. Their
+// "." does not end a sentence, so the name after them is checked, and they
+// are not names themselves.
+const ABBREVIATIONS = [
+  "Dr",
+  "Dra",
+  "Drs",
+  "Mr",
+  "Mrs",
+  "Ms",
+  "Sr",
+  "Sra",
+  "Srta",
+  "St",
+  "Sta",
+  "Sto",
+  "Prof",
+  "Profa",
+  "Jr",
+  "Inc",
+  "Ltd",
+  "Ltda",
+  "Co",
+  "Corp",
+];
+const ABBREVIATION_WORDS = new Set(ABBREVIATIONS);
+
 // Where a new sentence or list item starts, so that its first word is
 // capitalised by grammar, not because it is a name: after ".", "!", "?" or
-// "…" and a space, or after ":", ";", "·", "•", "|", a line break, or a dash
-// between spaces ("Nurse – Patient care").
-const SENTENCE_BREAK = /[.!?…]+(?=\s)|[:;·•|\n\r]|\s[\p{Pd}]\s/u;
+// "…" and a space (but not the "." of an abbreviation), or after ":", ";",
+// "·", "•", "|", a line break, or a dash between spaces ("Nurse – Patient
+// care").
+const SENTENCE_BREAK = new RegExp(
+  `(?<!(?<![\\p{L}])(?:${ABBREVIATIONS.join("|")}))[.!?…]+(?=\\s)|[:;·•|\\n\\r]|\\s[\\p{Pd}]\\s`,
+  "u",
+);
 const HAS_WORD = /[\p{L}\p{N}]/u;
 
 const ACRONYM = /^\p{Lu}{2,}$/u; // ICU, ACLS, AT&T
@@ -49,6 +80,7 @@ export function extractNames(text: string, language: string): string[] {
   for (const sentence of text.split(SENTENCE_BREAK)) {
     for (const match of sentence.matchAll(NAME_WORD)) {
       const word = match[0].replace(POSSESSIVE, "");
+      if (ABBREVIATION_WORDS.has(word)) continue;
       const letters = word.replace(/[^\p{L}]/gu, "");
       const starts = !HAS_WORD.test(sentence.slice(0, match.index));
       if (
