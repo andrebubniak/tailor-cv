@@ -1,6 +1,6 @@
 import "server-only";
 
-import { AppError, type ErrorCode } from "@/core/errors";
+import { AppError, errorName, type ErrorCode } from "@/core/errors";
 
 // Errors of the non-streaming routes (the PDF downloads): a status and
 // `{ error: code }`, never raw text.
@@ -22,6 +22,6 @@ export function jsonError(code: ErrorCode): Response {
 /** The response for anything a route threw; unexpected errors are logged here. */
 export function errorResponse(error: unknown, route: string): Response {
   if (error instanceof AppError) return jsonError(error.code);
-  console.error(`Unexpected error in ${route}`, error);
+  console.error(`Unexpected error in ${route} (${errorName(error)})`);
   return jsonError("unknown");
 }

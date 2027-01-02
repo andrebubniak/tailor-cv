@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 
-import { AppError } from "@/core/errors";
+import { AppError, errorName } from "@/core/errors";
 import { GenerationSchema, type Generation } from "@/core/schemas/ai";
 import { GenerateResultSchema } from "@/core/schemas/stream";
 import { evaluateGeneration } from "@/server/ai/generate";
@@ -37,10 +37,6 @@ const SaveCvSchema = z.object({
 const failure = (
   code: Extract<SaveCvResult, { ok: false }>["code"],
 ): SaveCvResult => ({ ok: false, code });
-
-// Never the error itself: a database error can quote the CV it was given.
-const errorName = (error: unknown): string =>
-  error instanceof Error ? error.name : typeof error;
 
 /**
  * Saves a generated CV, with the job details as the owner edited them, and

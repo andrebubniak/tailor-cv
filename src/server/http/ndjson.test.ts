@@ -104,7 +104,23 @@ describe("ndjsonResponse", () => {
     const text = await response.clone().text();
     expect(text).not.toContain("secret");
     expect(await lines(response)).toEqual([{ type: "error", code: "unknown" }]);
-    expect(log).toHaveBeenCalledWith(expect.any(String), error);
+    // Only the error's name: its message could quote a CV or a profile.
+    expect(log).toHaveBeenCalledOnce();
+    expect(log.mock.calls[0]).toEqual([
+      "Unexpected error in a streaming route (Error)",
+    ]);
+  });
+
+  it("logs the type of a thrown value that is not an Error", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = ndjsonResponse(async () => {
+      throw "secret string";
+    }, request());
+
+    expect(await lines(response)).toEqual([{ type: "error", code: "unknown" }]);
+    expect(log.mock.calls).toEqual([
+      ["Unexpected error in a streaming route (string)"],
+    ]);
   });
 
   it("passes the request signal to the run", async () => {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { AppError, type ErrorCode } from "@/core/errors";
+import { AppError, errorName, type ErrorCode } from "@/core/errors";
 
 // Streaming responses of the two Claude routes (see README: Architecture): one
 // JSON event per line. Errors end the stream with a code, never with raw text.
@@ -29,7 +29,7 @@ function errorEvent(error: unknown): ErrorEvent {
       ...(violations && { violations }),
     };
   }
-  console.error("Unexpected error in a streaming route", error);
+  console.error(`Unexpected error in a streaming route (${errorName(error)})`);
   return { type: "error", code: "unknown" };
 }
 

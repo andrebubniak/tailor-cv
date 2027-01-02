@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 
-import { AppError, type ErrorCode } from "@/core/errors";
+import { AppError, errorName, type ErrorCode } from "@/core/errors";
 import { mimeTypeOf, type UploadKind } from "@/core/files";
 import { validateProfileForm, type FieldErrors } from "@/core/profile-form";
 import { ensureIds, type ProfileForm } from "@/core/schemas/profile";
@@ -28,10 +28,6 @@ const failure = (code: ErrorCode): SaveProfileResult => ({
 
 const codeOf = (error: unknown): ErrorCode =>
   error instanceof AppError ? error.code : "unknown";
-
-// Never the error itself: a database error can quote the profile it was given.
-const errorName = (error: unknown): string =>
-  error instanceof Error ? error.name : typeof error;
 
 function logFailure(step: string, error: unknown): void {
   console.error(`saveProfile: ${step} failed (${errorName(error)})`);
