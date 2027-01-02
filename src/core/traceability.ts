@@ -122,7 +122,10 @@ function present<T>(value: T | null): value is T {
 const stated = (date: string | null): date is string =>
   date !== null && date !== "";
 
-const numberKeys = (text: string) => extractNumbers(text).map(numberKey);
+// A source is read with every number-word list, ambiguous words included
+// (Spanish "dos" and "once"): its language is unknown, and a number it gives
+// can only make the check more lenient.
+const numberKeys = (text: string) => extractNumbers(text, "all").map(numberKey);
 
 function source(
   kind: SourceKind,

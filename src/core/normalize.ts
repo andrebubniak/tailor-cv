@@ -142,12 +142,14 @@ const isWordLanguage = (tag: string): tag is WordLanguage =>
  * Which number words to read. A language tag ("en", "pt-BR") gives that
  * language's words, and none for a language without a list; "any" gives the
  * words of every language but the ambiguous ones, for text whose language is
- * unknown; "none" reads digits only.
+ * unknown; "all" gives every word, ambiguous ones included; "none" reads
+ * digits only.
  */
-export type NumberWords = "any" | "none" | (string & {});
+export type NumberWords = "all" | "any" | "none" | (string & {});
 
 function numberWords(language: NumberWords): ReadonlySet<string> {
   if (language === "none") return new Set();
+  if (language === "all") return new Set(ALL_WORD_NUMBERS.keys());
   if (language === "any") {
     return new Set(
       [...ALL_WORD_NUMBERS.keys()].filter((w) => !AMBIGUOUS_WORDS.has(w)),

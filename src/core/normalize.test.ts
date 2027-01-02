@@ -285,6 +285,14 @@ describe("extractNumbers", () => {
     expect(extractNumbers("dos clientes", "es")).toEqual(["dos"]);
   });
 
+  it("reads every list, ambiguous words included, for all", () => {
+    expect(extractNumbers("dos clientes, once a week, doce", "all")).toEqual([
+      "dos",
+      "once",
+      "doce",
+    ]);
+  });
+
   it("reads no words for a language without a list, or for none", () => {
     expect(extractNumbers("zwölf Betten, twelve beds", "de")).toEqual([]);
     expect(extractNumbers("twelve beds, 12 rooms", "none")).toEqual(["12"]);

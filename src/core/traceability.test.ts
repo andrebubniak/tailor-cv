@@ -424,6 +424,23 @@ describe("rule 5: numbers written as words", () => {
     ]);
   });
 
+  it("reads a source's number words in every language, ambiguous ones too", () => {
+    const profile = structuredClone(nurse);
+    profile.summary.text =
+      "Enfermera con dos años en urgencias y once años en planta.";
+    const gen = structuredClone(nurseEn);
+    gen.job.language = "es";
+    gen.cv.summary = {
+      text: "Enfermera con dos años en urgencias y once años en planta.",
+      sourceIds: ["s1"],
+    };
+    expect(checkTraceability(profile, gen)).toEqual([]);
+    gen.cv.summary.text = "Enfermera con tres años en urgencias.";
+    expect(checkTraceability(profile, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_number", path: "summary" },
+    ]);
+  });
+
   it("reads labels for digits only, so a month name is not a number", () => {
     const gen = structuredClone(GenerationSchema.parse(backendPtJson));
     expect(gen.labels.months[11]).toBe("dez.");
