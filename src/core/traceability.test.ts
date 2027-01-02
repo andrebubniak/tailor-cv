@@ -424,6 +424,23 @@ describe("rule 5: numbers written as words", () => {
     ]);
   });
 
+  it("does not take a hyphenated compound for a count", () => {
+    expect(
+      checkTraceability(
+        nurse,
+        nurseWith(
+          "Registered nurse with 5 years of experience in two-person teams.",
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      checkTraceability(
+        nurse,
+        nurseWith("Registered nurse with twenty-five years of experience."),
+      ).map(codeAndPath),
+    ).toEqual([{ code: "unsourced_number", path: "summary" }]);
+  });
+
   it("reads a source's number words in every language, ambiguous ones too", () => {
     const profile = structuredClone(nurse);
     profile.summary.text =

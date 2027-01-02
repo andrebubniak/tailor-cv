@@ -293,6 +293,37 @@ describe("extractNumbers", () => {
     ]);
   });
 
+  it.each([
+    "two-person team",
+    "two-factor login",
+    "a three-tier model",
+    "the Two-Step plan",
+  ])("does not read the number word of the compound in %j", (text) => {
+    expect(extractNumbers(text, "en")).toEqual([]);
+  });
+
+  it("reads a number word joined to a unit of time, or to another number", () => {
+    expect(
+      extractNumbers("a two-year contract, three-month plan", "en"),
+    ).toEqual(["two", "three"]);
+    expect(extractNumbers("two–three shifts", "en")).toEqual(["two", "three"]);
+  });
+
+  it("reads twenty-five as one number", () => {
+    expect(
+      extractNumbers("twenty-five beds and twenty-one nurses", "en"),
+    ).toEqual(["twenty-five", "twenty-one"]);
+    expect(numberKey("twenty-five")).toBe("25");
+    expect(numberKey("Twenty-One")).toBe("21");
+  });
+
+  it("still reads plain counts", () => {
+    expect(extractNumbers("two years, twelve beds", "en")).toEqual([
+      "two",
+      "twelve",
+    ]);
+  });
+
   it("reads no words for a language without a list, or for none", () => {
     expect(extractNumbers("zwölf Betten, twelve beds", "de")).toEqual([]);
     expect(extractNumbers("twelve beds, 12 rooms", "none")).toEqual(["12"]);

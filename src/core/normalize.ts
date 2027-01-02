@@ -159,7 +159,29 @@ function numberWords(language: NumberWords): ReadonlySet<string> {
   return isWordLanguage(base) ? new Set(WORD_NUMBERS[base].keys()) : new Set();
 }
 
-const WORD = /(?<![\p{L}\p{N}])\p{L}+(?![\p{L}\p{N}])/gu;
+// A word, or two joined by a hyphen or dash ("two-person", "twenty-five").
+const WORD = /(?<![\p{L}\p{N}])(\p{L}+)(?:\p{Pd}(\p{L}+))?(?![\p{L}\p{N}])/gu;
+// In a hyphenated compound, a number word is a count only before a unit of
+// time ("two-year contract") or another number ("two–three shifts"); before
+// any other word it is part of an adjective or a name ("two-factor",
+// "three-tier", "Two-Step").
+const TIME_UNITS = new Set(
+  "year years month months week weeks day days hour hours minute minutes".split(
+    " ",
+  ),
+);
+// English tens and ones that make one number: "twenty-five" is 25.
+const TENS = new Map([["twenty", 20]]);
+const ONES = new Map(
+  "one two three four five six seven eight nine"
+    .split(" ")
+    .map((word, index) => [word, index + 1] as const),
+);
+const compoundValue = (first: string, second: string) => {
+  const tens = TENS.get(fold(first));
+  const ones = ONES.get(fold(second));
+  return tens === undefined || ones === undefined ? undefined : tens + ones;
+};
 
 /**
  * The numbers in a text as written, in order: digits ("30%", "1,200", "10k")
@@ -186,8 +208,21 @@ export function extractNumbers(
   const wanted = numberWords(words);
   if (wanted.size > 0) {
     for (const match of normalized.matchAll(WORD)) {
-      if (wanted.has(fold(match[0]))) {
-        found.push({ index: match.index, number: match[0] });
+      const [whole, first = "", second] = match;
+      const index = match.index;
+      if (!wanted.has(fold(first))) continue;
+      if (second === undefined) {
+        found.push({ index, number: first });
+      } else if (compoundValue(first, second) !== undefined) {
+        found.push({ index, number: whole });
+      } else if (wanted.has(fold(second))) {
+        found.push({ index, number: first });
+        found.push({
+          index: index + whole.length - second.length,
+          number: second,
+        });
+      } else if (TIME_UNITS.has(fold(second))) {
+        found.push({ index, number: first });
       }
     }
   }
@@ -200,8 +235,12 @@ export function extractNumbers(
  * before exactly three digits separates thousands; any other one is a decimal mark.
  */
 export function numberKey(n: string): string {
-  // A number written as a word shares the key of its digits: "twelve" = "12".
+  // A number written as a word shares the key of its digits: "twelve" = "12",
+  // "twenty-five" = "25".
   const word = ALL_WORD_NUMBERS.get(fold(n));
   if (word !== undefined) return String(word);
+  const [first = "", second = ""] = n.split(/\p{Pd}/u);
+  const compound = compoundValue(first, second);
+  if (compound !== undefined) return String(compound);
   return n.replace(/[.,](?=\d{3}(?!\d))/gu, "").replace(/,/gu, ".");
 }
