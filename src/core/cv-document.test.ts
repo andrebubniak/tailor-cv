@@ -147,6 +147,22 @@ describe("buildCvDocument", () => {
     ]);
   });
 
+  it("writes each skill as the profile spells it", () => {
+    const gen = structuredClone(frontendEn);
+    gen.cv.skills = ["TS", "react", "node.js\n", "next.js", "Unlisted"];
+    expect(section(buildCvDocument(jane, gen, []), "skills").text).toBe(
+      "TypeScript, React, Node.js, Next.js, Unlisted",
+    );
+  });
+
+  it("writes a nurse's skills as the profile spells them", () => {
+    const gen = structuredClone(nurseEn);
+    gen.cv.skills = ["patient  care", "IV\ntherapy"];
+    expect(section(buildCvDocument(nurse, gen, []), "skills").text).toBe(
+      "Patient care, IV therapy",
+    );
+  });
+
   it("uses the generation's date words", () => {
     const pt = buildCvDocument(jane, backendPt, []);
     expect(pt.language).toBe("pt-BR");

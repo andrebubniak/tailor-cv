@@ -3,6 +3,7 @@
 // only; Claude's generation supplies the written lines, the choice and order of
 // entries, and the headings and date words.
 
+import { sameTerm } from "@/core/normalize";
 import type { Generation } from "@/core/schemas/ai";
 import type { ProfileContent } from "@/core/schemas/profile";
 
@@ -156,7 +157,15 @@ export function buildCvDocument(
       return join([degree, institution, years], " · ");
     })
     .filter(filled);
-  const skills = join(cv.skills, ", ");
+  // The profile's own spelling of each skill ("TypeScript" for "TS"), which
+  // also drops stray spaces and line breaks.
+  const skills = join(
+    cv.skills.map(
+      (skill) =>
+        profile.skills.find(({ name }) => sameTerm(name, skill))?.name ?? skill,
+    ),
+    ", ",
+  );
 
   // A section with nothing in it is left out, so no heading stands alone.
   const sections: CvDocument["sections"] = [];
