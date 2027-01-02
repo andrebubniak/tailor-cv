@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { VIOLATION_CODES } from "@/core/traceability";
+
 import {
   EXTRACTION_REQUEST,
   EXTRACTION_SYSTEM,
@@ -71,6 +73,14 @@ describe("generation prompt", () => {
       /keyword or requirement term[\s\S]*only if[\s\S]*profile/i,
     ],
     [
+      "names appear in the profile as written",
+      /every name you write[\s\S]*\(an organisation, a certification, a tool, a product, a place\) must appear in the profile exactly as the profile writes it/i,
+    ],
+    [
+      "numbers written as the profile writes them",
+      /write each number as the profile writes it/i,
+    ],
+    [
       "numbers come from the cited sources",
       /number[\s\S]*must appear in [\s\S]*sources/i,
     ],
@@ -91,6 +101,10 @@ describe("generation prompt", () => {
     ["month labels may hold their own number", /its own month number/i],
   ])("says: %s", (_rule, pattern) => {
     expect(GENERATION_SYSTEM).toMatch(pattern);
+  });
+
+  it.each(VIOLATION_CODES)("teaches the violation code %s", (code) => {
+    expect(GENERATION_SYSTEM).toMatch(new RegExp(`^- ${code}: \\S`, "m"));
   });
 
   it("assumes no particular field", () => {

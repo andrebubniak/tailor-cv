@@ -13,6 +13,7 @@ import frontendEnJson from "../../tests/fixtures/generations/frontend-en.json";
 import noCompanyJson from "../../tests/fixtures/generations/no-company.json";
 import nurseEnJson from "../../tests/fixtures/generations/nurse-en.json";
 import nurseJson from "../../tests/fixtures/nurse.profile.json";
+import { extractNames } from "./names";
 import {
   checkTraceability,
   cvTexts,
@@ -369,6 +370,213 @@ describe("labels", () => {
       { code: "unsourced_number", path: "labels.months.11" },
     ]);
   });
+});
+
+describe("rule 5: numbers written as words", () => {
+  function nurseWith(text: string, sourceIds = ["s1"]): Generation {
+    const gen = structuredClone(nurseEn);
+    gen.cv.summary = { text, sourceIds };
+    return gen;
+  }
+
+  it("flags a spelled-out number that the cited sources lack", () => {
+    // The nurse's summary says 5 years, not 3.
+    expect(
+      checkTraceability(
+        nurse,
+        nurseWith("Registered nurse with three years of experience."),
+      ).map(codeAndPath),
+    ).toEqual([{ code: "unsourced_number", path: "summary" }]);
+  });
+
+  it("matches a spelled-out number with its digits, both ways", () => {
+    expect(
+      checkTraceability(
+        nurse,
+        nurseWith("Registered nurse with five years of experience."),
+      ),
+    ).toEqual([]);
+    const profile = structuredClone(nurse);
+    at(at(profile.experience, 0).bullets, 0).text =
+      "Cared for twelve patients per shift";
+    const gen = structuredClone(nurseEn);
+    at(at(gen.cv.experience, 0).bullets, 0).text =
+      "Provided patient care to 12 patients per shift";
+    expect(checkTraceability(profile, gen)).toEqual([]);
+  });
+
+  it("reads number words in the CV's language only", () => {
+    const profile = structuredClone(jane);
+    profile.summary.text = "Vendedora com 3 anos de experiência.";
+    const gen = clone();
+    gen.job.language = "pt-BR";
+    gen.cv.summary = {
+      text: "Vendedora com três anos de experiência, dos quais um em loja.",
+      sourceIds: ["s1"],
+    };
+    // "três" is 3, which the source has; "dos" is Portuguese for "of the".
+    expect(checkTraceability(profile, gen)).toEqual([]);
+    gen.job.language = "es";
+    gen.cv.summary.text =
+      "Vendedora con tres años de experiencia, dos en tienda.";
+    expect(checkTraceability(profile, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_number", path: "summary" },
+    ]);
+  });
+
+  it("reads labels for digits only, so a month name is not a number", () => {
+    const gen = structuredClone(GenerationSchema.parse(backendPtJson));
+    expect(gen.labels.months[11]).toBe("dez.");
+    gen.labels.months[9] = "Dez";
+    expect(checkTraceability(jane, gen)).toEqual([]);
+  });
+});
+
+describe("names are sourced", () => {
+  function nurseBullet(text: string): Generation {
+    const gen = structuredClone(nurseEn);
+    at(at(gen.cv.experience, 0).bullets, 0).text = text;
+    return gen;
+  }
+
+  it("flags an employer the profile never names", () => {
+    const violations = checkTraceability(
+      nurse,
+      nurseBullet("Cared for 6 patients per shift at Lakemont Clinic"),
+    );
+    // "Clinic" is in the profile (Sample City Clinic); "Lakemont" is not.
+    expect(violations).toEqual([
+      {
+        code: "unsourced_name",
+        path: "experience.e1.0",
+        detail: 'name "Lakemont" is not in the profile',
+      },
+    ]);
+  });
+
+  it("flags a certification the profile never names", () => {
+    const gen = structuredClone(nurseEn);
+    gen.cv.summary.text =
+      "Registered nurse with 5 years of experience, holding BLS and ACLS certification.";
+    expect(checkTraceability(nurse, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_name", path: "summary" },
+    ]);
+  });
+
+  it("flags a tool the profile never names, wherever the sentence puts it", () => {
+    const gen = clone();
+    const bullet = at(at(gen.cv.experience, 0).bullets, 0);
+    bullet.text = `${bullet.text} on Kubernetes`;
+    expectViolation(gen, "unsourced_name", "experience.e1.0");
+    bullet.text = "Deployed React apps to k8s";
+    expectViolation(gen, "unsourced_name", "experience.e1.0");
+    bullet.text = "Stored files in S3";
+    expectViolation(gen, "unsourced_name", "experience.e1.0");
+  });
+
+  it("flags a client or place in a sales CV", () => {
+    const profile = structuredClone(nurse);
+    at(at(profile.experience, 0).bullets, 0).text =
+      "Opened 6 new accounts in the region";
+    const gen = nurseBullet("Opened 6 new accounts for McKinsey in Lisbon");
+    expect(checkTraceability(profile, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_name", path: "experience.e1.0" },
+      { code: "unsourced_name", path: "experience.e1.0" },
+    ]);
+  });
+
+  it("accepts names that any text of the profile has, cited or not", () => {
+    const profile = structuredClone(nurse);
+    profile.skills.push({ id: "k6", name: "ACLS certification" });
+    at(profile.experience, 1).company = "Lakemont Clinic";
+    const gen = structuredClone(nurseEn);
+    gen.cv.summary.text =
+      "Registered nurse with 5 years of experience, holding BLS and ACLS certification.";
+    at(at(gen.cv.experience, 0).bullets, 0).text =
+      "Cared for 6 patients per shift, as before at Lakemont Clinic";
+    expect(checkTraceability(profile, gen)).toEqual([]);
+  });
+
+  it("reports each name once per text", () => {
+    const gen = nurseBullet(
+      "Cared for 6 patients at Lakemont, Lakemont's busiest unit",
+    );
+    expect(checkTraceability(nurse, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_name", path: "experience.e1.0" },
+    ]);
+  });
+
+  it("does not flag the capital that starts a sentence or list item", () => {
+    const gen = structuredClone(nurseEn);
+    gen.cv.headline.text = "Registered Nurse · Patient care: Triage";
+    gen.cv.summary.text =
+      "Registered nurse with 5 years of experience. Calm under pressure.";
+    expect(checkTraceability(nurse, gen)).toEqual([]);
+  });
+
+  it("accepts the CV's own labels, language names and weekdays", () => {
+    const gen = structuredClone(nurseEn);
+    gen.labels.present = "Today";
+    at(at(gen.cv.experience, 0).bullets, 0).text =
+      "Cared for 6 patients per shift until Today, Monday to Friday, in English and Spanish";
+    expect(checkTraceability(nurse, gen)).toEqual([]);
+  });
+
+  it("leaves a job term to the job term rules, with no second violation", () => {
+    const gen = nurseBullet("Cared for 6 patients per shift in the ICU");
+    expect(checkTraceability(nurse, gen).map(codeAndPath)).toEqual([
+      { code: "missing_term_in_cv", path: "experience.e1.0" },
+      { code: "jd_term_not_in_profile", path: "experience.e1.0" },
+    ]);
+  });
+
+  it("still checks a name that is only part of a job term", () => {
+    const gen = structuredClone(nurseEn);
+    gen.keywords.push({ term: "PALS certification", importance: "preferred" });
+    at(at(gen.cv.experience, 0).bullets, 0).text =
+      "Cared for 6 patients per shift, PALS trained";
+    expect(checkTraceability(nurse, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_name", path: "experience.e1.0" },
+    ]);
+  });
+
+  it("does not take German nouns for names, but still checks acronyms", () => {
+    const gen = structuredClone(nurseEn);
+    gen.job.language = "de";
+    const bullet = at(at(gen.cv.experience, 0).bullets, 0);
+    bullet.text =
+      "Betreute 6 Patienten pro Schicht auf einer Station mit 32 Betten";
+    expect(checkTraceability(nurse, gen)).toEqual([]);
+    bullet.text = "Betreute 6 Patienten pro Schicht mit ACLS-Zertifikat";
+    expect(checkTraceability(nurse, gen).map(codeAndPath)).toEqual([
+      { code: "unsourced_name", path: "experience.e1.0" },
+    ]);
+  });
+
+  it("does not check skills, which rule 2 covers", () => {
+    const gen = structuredClone(nurseEn);
+    gen.cv.skills.push("ACLS");
+    expect(checkTraceability(nurse, gen).map(codeAndPath)).toEqual([
+      { code: "skill_not_in_profile", path: "skills.5" },
+    ]);
+  });
+
+  it.each([
+    ["frontend-en", frontendEnJson, jane],
+    ["backend-pt", backendPtJson, jane],
+    ["no-company", noCompanyJson, jane],
+    ["nurse-en", nurseEnJson, nurse],
+  ] as const)(
+    "finds names in %s and passes them all",
+    (_name, json, profile) => {
+      const gen = GenerationSchema.parse(json);
+      const names = cvTexts(gen).flatMap(({ text }) =>
+        extractNames(text, gen.job.language),
+      );
+      expect(names.length).toBeGreaterThan(0);
+      expect(checkTraceability(profile, gen)).toEqual([]);
+    },
+  );
 });
 
 describe("rule 6: evidence consistency", () => {

@@ -68,14 +68,31 @@ Language:
 - "education": entries chosen by education id ("d1"), each at most once.
 - Include at least one experience or project entry.
 - "skills": chosen and ordered from the profile's skills, each written exactly as the profile names it. Never add a skill that is not in the profile.
-- Numbers: every number in a text (counts, percentages, amounts, durations, years) must appear in one of the sources that text cites. An experience id gives the years of its dates, not the months. Never compute a new number, such as a total of years.
+- Names: every name you write in a text (an organisation, a certification, a tool, a product, a place) must appear in the profile exactly as the profile writes it. Never add a name the profile does not contain.
+- Numbers: every number in a text (counts, percentages, amounts, durations, years) must appear in one of the sources that text cites. An experience id gives the years of its dates, not the months. Never compute a new number, such as a total of years. Write each number as the profile writes it: in digits when the profile uses digits. A number written as a word ("three", "a dozen") is checked like its digits.
 - Missing requirements belong in "requirements" only: no term of a "missing" requirement may appear anywhere in "cv" or "labels", not even to say it is missing or being learned.
 - A keyword or requirement term, whatever its status, may appear in "cv" or "labels" only if the same term appears within one single text of the profile (a role, an employer, a bullet, a skill, a project name or description, a degree, an institution, the summary). A match never spans two of these texts. Otherwise leave the term out.
 
 "labels":
 - Plain section headings ("summary", "experience", "projects", "skills", "education"), the word for an ongoing job ("present") and the 12 month names from January to December, all in the job description's language. Short month names are fine.
 - At most 40 characters each.
-- Labels never mention a skill, a tool, a requirement or any other fact, and contain no numbers, except that a month name may contain its own month number (for example "3月" for March).`;
+- Labels never mention a skill, a tool, a requirement or any other fact, and contain no numbers, except that a month name may contain its own month number (for example "3月" for March).
+
+When code rejects an answer, it names each broken rule by its code:
+- unknown_id: a text or requirement cites an id that is not in the profile.
+- wrong_id_kind: an entry's "sourceId" is an id of the wrong kind.
+- cross_entry_citation: a bullet or description cites another experience entry or project.
+- skill_not_in_profile: a skill is not one of the profile's skills.
+- missing_term_in_cv: a term of a "missing" requirement is in "cv" or "labels".
+- missing_without_terms: a "missing" requirement lists no term made of real words.
+- jd_term_not_in_profile: a keyword or requirement term is in "cv" or "labels" but in no single text of the profile.
+- unsourced_number: a number is not in the sources the text cites.
+- unsourced_name: a name is not in the profile.
+- evidence_missing: a "met" or "partial" requirement cites no evidence.
+- evidence_on_missing: a "missing" requirement cites evidence.
+- duplicate_entry: an entry appears more than once.
+- empty_cv: the CV has no experience and no projects.
+- uncited_text: a text that is not empty cites nothing.`;
 
 /** The first user message: the request, the profile JSON and the job description. */
 export function generationRequest(

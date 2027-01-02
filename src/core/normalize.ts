@@ -99,30 +99,107 @@ export function sameTerm(a: string, b: string): boolean {
   return first !== "" && first === toTermString(b);
 }
 
-export function extractNumbers(text: string): string[] {
+// Numbers written as words, by language, folded (no accents, lower case):
+// 2 to 20 in order ("|" separates spellings of the same number), then a dozen
+// and a hundred. "One" and its forms are left out: they are too common as
+// plain words.
+const wordNumbers = (counts: string, more: Record<string, number>) =>
+  new Map([
+    ...counts
+      .split(" ")
+      .flatMap((spellings, index) =>
+        spellings.split("|").map((word) => [word, index + 2] as const),
+      ),
+    ...Object.entries(more),
+  ]);
+const WORD_NUMBERS = {
+  en: wordNumbers(
+    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty",
+    { dozen: 12, dozens: 12, hundred: 100, hundreds: 100 },
+  ),
+  pt: wordNumbers(
+    "dois|duas tres quatro cinco seis sete oito nove dez onze doze treze catorze|quatorze quinze dezesseis|dezasseis dezessete|dezassete dezoito dezenove|dezanove vinte",
+    { duzia: 12, duzias: 12, cem: 100, centena: 100, centenas: 100 },
+  ),
+  es: wordNumbers(
+    "dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte",
+    { docena: 12, docenas: 12, cien: 100, cientos: 100 },
+  ),
+};
+type WordLanguage = keyof typeof WORD_NUMBERS;
+
+const ALL_WORD_NUMBERS: ReadonlyMap<string, number> = new Map(
+  Object.values(WORD_NUMBERS).flatMap((words) => [...words]),
+);
+// Plain words in another of the languages: Portuguese "dos" (of the), English
+// "once", Portuguese "doce" (sweet). They count only in their own language.
+const AMBIGUOUS_WORDS = new Set(["dos", "once", "doce"]);
+
+const isWordLanguage = (tag: string): tag is WordLanguage =>
+  Object.hasOwn(WORD_NUMBERS, tag);
+
+/**
+ * Which number words to read. A language tag ("en", "pt-BR") gives that
+ * language's words, and none for a language without a list; "any" gives the
+ * words of every language but the ambiguous ones, for text whose language is
+ * unknown; "none" reads digits only.
+ */
+export type NumberWords = "any" | "none" | (string & {});
+
+function numberWords(language: NumberWords): ReadonlySet<string> {
+  if (language === "none") return new Set();
+  if (language === "any") {
+    return new Set(
+      [...ALL_WORD_NUMBERS.keys()].filter((w) => !AMBIGUOUS_WORDS.has(w)),
+    );
+  }
+  const base = language.toLowerCase().split(/[-_]/u)[0] ?? "";
+  return isWordLanguage(base) ? new Set(WORD_NUMBERS[base].keys()) : new Set();
+}
+
+const WORD = /(?<![\p{L}\p{N}])\p{L}+(?![\p{L}\p{N}])/gu;
+
+/**
+ * The numbers in a text as written, in order: digits ("30%", "1,200", "10k")
+ * and, for the languages `words` selects, numbers written as words ("twelve").
+ */
+export function extractNumbers(
+  text: string,
+  words: NumberWords = "any",
+): string[] {
   // NFC, not NFKD: NFKD would turn "10²" into "102".
-  const matches = text
-    .normalize("NFC")
-    .replace(NUMERONYM, "$1$2")
-    .matchAll(NUMBER);
-  return Array.from(matches, (match) => {
+  const normalized = text.normalize("NFC").replace(NUMERONYM, "$1$2");
+  const found = Array.from(normalized.matchAll(NUMBER), (match) => {
     const [, digits = "", word = "", gap = "", letter = "", suffix = ""] =
       match;
     // A detached "m" or "b" is a unit ("10 m" is metres); "k" is always thousands.
     const detachedUnit = gap !== "" && (letter === "m" || letter === "b");
     const magnitude = detachedUnit ? "" : fold(word || letter);
-    return (
+    const number =
       digits +
       (MAGNITUDES.get(magnitude) ?? "") +
-      suffix.trim().replace(/[X×]/u, "x")
-    );
+      suffix.trim().replace(/[X×]/u, "x");
+    return { index: match.index, number };
   });
+  const wanted = numberWords(words);
+  if (wanted.size > 0) {
+    for (const match of normalized.matchAll(WORD)) {
+      if (wanted.has(fold(match[0]))) {
+        found.push({ index: match.index, number: match[0] });
+      }
+    }
+  }
+  return found.sort((a, b) => a.index - b.index).map(({ number }) => number);
 }
 
 /**
- * Compares numbers by value across locales: "1.5x" and "1,5x" share a key. A "," or "."
+ * Compares numbers by value across locales: "1.5x" and "1,5x" share a key, and
+ * so do "twelve" and "12". A "," or "."
  * before exactly three digits separates thousands; any other one is a decimal mark.
  */
 export function numberKey(n: string): string {
+  // A number written as a word shares the key of its digits: "twelve" = "12".
+  const word = ALL_WORD_NUMBERS.get(fold(n));
+  if (word !== undefined) return String(word);
   return n.replace(/[.,](?=\d{3}(?!\d))/gu, "").replace(/,/gu, ".");
 }

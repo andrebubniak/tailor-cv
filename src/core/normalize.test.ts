@@ -245,6 +245,50 @@ describe("extractNumbers", () => {
   it("returns an empty list when there are no numbers", () => {
     expect(extractNumbers("no metrics")).toEqual([]);
   });
+
+  it("reads numbers written as words, in order with the digits", () => {
+    expect(extractNumbers("Led three teams of 12 across twenty wards")).toEqual(
+      ["three", "12", "twenty"],
+    );
+    expect(extractNumbers("a dozen stores and hundreds of clients")).toEqual([
+      "dozen",
+      "hundreds",
+    ]);
+  });
+
+  it("leaves out one and its forms", () => {
+    expect(extractNumbers("one ward, um hospital, uma loja, uno, una")).toEqual(
+      [],
+    );
+  });
+
+  it.each([
+    ["en", "twelve beds and two shifts", ["twelve", "two"]],
+    [
+      "pt-BR",
+      "Três lojas, doze vendedores, uma dúzia de clientes",
+      ["Três", "doze", "dúzia"],
+    ],
+    [
+      "es",
+      "dos tiendas, once turnos y una docena de clientes",
+      ["dos", "once", "docena"],
+    ],
+  ])("reads the number words of %s", (language, text, numbers) => {
+    expect(extractNumbers(text, language)).toEqual(numbers);
+  });
+
+  it("reads a word that is plain in another language only in its own", () => {
+    expect(extractNumbers("dos clientes", "pt-BR")).toEqual([]);
+    expect(extractNumbers("once a week", "en")).toEqual([]);
+    expect(extractNumbers("dos clientes, once a week")).toEqual([]);
+    expect(extractNumbers("dos clientes", "es")).toEqual(["dos"]);
+  });
+
+  it("reads no words for a language without a list, or for none", () => {
+    expect(extractNumbers("zwölf Betten, twelve beds", "de")).toEqual([]);
+    expect(extractNumbers("twelve beds, 12 rooms", "none")).toEqual(["12"]);
+  });
 });
 
 describe("numberKey", () => {
@@ -261,6 +305,20 @@ describe("numberKey", () => {
     ["30%", "30%"],
   ])("reduces %s to %s", (number, key) => {
     expect(numberKey(number)).toBe(key);
+  });
+
+  it.each([
+    ["twelve", "12"],
+    ["Twelve", "12"],
+    ["doze", "12"],
+    ["docena", "12"],
+    ["dozen", "12"],
+    ["três", "3"],
+    ["dieciséis", "16"],
+    ["hundreds", "100"],
+    ["cem", "100"],
+  ])("gives the number word %s the key of %s", (word, digits) => {
+    expect(numberKey(word)).toBe(numberKey(digits));
   });
 
   it("keeps decimals apart from whole numbers", () => {

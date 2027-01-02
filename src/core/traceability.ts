@@ -8,23 +8,28 @@ import {
   numberKey,
   sameTerm,
 } from "@/core/normalize";
+import { extractNames, isAllowedName } from "@/core/names";
 import type { Generation } from "@/core/schemas/ai";
 import type { ProfileContent } from "@/core/schemas/profile";
 
-export type ViolationCode =
-  | "unknown_id"
-  | "wrong_id_kind"
-  | "skill_not_in_profile"
-  | "missing_term_in_cv"
-  | "jd_term_not_in_profile"
-  | "unsourced_number"
-  | "evidence_missing"
-  | "evidence_on_missing"
-  | "duplicate_entry"
-  | "empty_cv"
-  | "uncited_text"
-  | "cross_entry_citation"
-  | "missing_without_terms";
+export const VIOLATION_CODES = [
+  "unknown_id",
+  "wrong_id_kind",
+  "skill_not_in_profile",
+  "missing_term_in_cv",
+  "jd_term_not_in_profile",
+  "unsourced_number",
+  "unsourced_name",
+  "evidence_missing",
+  "evidence_on_missing",
+  "duplicate_entry",
+  "empty_cv",
+  "uncited_text",
+  "cross_entry_citation",
+  "missing_without_terms",
+] as const;
+
+export type ViolationCode = (typeof VIOLATION_CODES)[number];
 
 /** `detail` is a short English line for logs and the retry prompt; the UI shows codes. */
 export type Violation = { code: ViolationCode; path: string; detail: string };
@@ -331,20 +336,51 @@ export function checkTraceability(
     }
   }
 
-  // 5. Numbers are sourced, compared by value ("1,5x" = "1.5x").
-  // A month label may carry its own month number ("10月" for October).
+  // 5. Numbers are sourced, compared by value ("1,5x" = "1.5x", "twelve" =
+  // "12"). Number words are read in the CV's language; a label is read for
+  // digits only, since a short month name can be a number word (Portuguese
+  // "dez." for December). A month label may carry its own month number ("10月"
+  // for October).
+  const language = gen.job.language;
   for (const { path, text, sourceIds } of [...citedTexts, ...labels]) {
     const sourced = new Set([
       ...sourceIds.flatMap((id) => [...(sources.get(id)?.numbers ?? [])]),
       ...monthNumberKeys(path),
     ]);
-    for (const number of extractNumbers(text)) {
+    const words = path.startsWith("labels.") ? "none" : language;
+    for (const number of extractNumbers(text, words)) {
       if (!sourced.has(numberKey(number))) {
         add(
           "unsourced_number",
           path,
           `"${number}" is not in the cited sources (${sourceIds.join(", ") || "none"})`,
         );
+      }
+    }
+  }
+
+  // 5b. Names are sourced: every name-like word Claude writes (an employer, a
+  // certification, a tool, a place) appears somewhere in the profile. The
+  // whole profile counts, not only the cited sources, and so do the CV's own
+  // labels and a short list of words any CV may use. A word of a job term that
+  // the text contains is left to rules 3 and 4, which already check it.
+  const namedTexts = [...profileTexts, profile.contact.fullName];
+  const labelTextsOnly = labels.map(({ text }) => text);
+  const knownName = (name: string, jobTermsHere: string[]) =>
+    isAllowedName(name) ||
+    namedTexts.some((text) => containsTerm(text, name)) ||
+    labelTextsOnly.some((text) => containsTerm(text, name)) ||
+    jobTermsHere.some((term) => containsTerm(term, name));
+  for (const { path, text } of citedTexts) {
+    const jobTermsHere = jobTerms.filter((term) => containsTerm(text, term));
+    const flagged: string[] = [];
+    for (const name of extractNames(text, language)) {
+      if (
+        !knownName(name, jobTermsHere) &&
+        !flagged.some((earlier) => sameTerm(earlier, name))
+      ) {
+        flagged.push(name);
+        add("unsourced_name", path, `name "${name}" is not in the profile`);
       }
     }
   }
