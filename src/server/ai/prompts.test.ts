@@ -77,6 +77,14 @@ describe("generation prompt", () => {
       /every name you write[\s\S]*\(an organisation, a certification, a tool, a product, a place\) must appear in the profile exactly as the profile writes it/i,
     ],
     [
+      "translated titles in lower case",
+      /in a translated CV, write translated job titles, departments and specialties in lower case[\s\S]*capitalise only names copied from the profile/i,
+    ],
+    [
+      "never name the target company or its location",
+      /never name the target company or its location/i,
+    ],
+    [
       "numbers written as the profile writes them",
       /write each number as the profile writes it/i,
     ],

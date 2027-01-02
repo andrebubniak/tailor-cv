@@ -69,6 +69,8 @@ Language:
 - Include at least one experience or project entry.
 - "skills": chosen and ordered from the profile's skills, each written exactly as the profile names it. Never add a skill that is not in the profile.
 - Names: every name you write in a text (an organisation, a certification, a tool, a product, a place) must appear in the profile exactly as the profile writes it. Never add a name the profile does not contain.
+- In a translated CV, write translated job titles, departments and specialties in lower case, as ordinary words; capitalise only names copied from the profile.
+- Never name the target company or its location in "cv": they are facts about the job, not about the candidate.
 - Numbers: every number in a text (counts, percentages, amounts, durations, years) must appear in one of the sources that text cites. An experience id gives the years of its dates, not the months. Never compute a new number, such as a total of years. Write each number as the profile writes it: in digits when the profile uses digits. A number written as a word ("three", "a dozen") is checked like its digits.
 - Missing requirements belong in "requirements" only: no term of a "missing" requirement may appear anywhere in "cv" or "labels", not even to say it is missing or being learned.
 - A keyword or requirement term, whatever its status, may appear in "cv" or "labels" only if the same term appears within one single text of the profile (a role, an employer, a bullet, a skill, a project name or description, a degree, an institution, the summary). A match never spans two of these texts. Otherwise leave the term out.
