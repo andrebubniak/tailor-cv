@@ -133,7 +133,10 @@ sentences for every fact they state. These can pass the check:
   capitalised word: only acronyms, mixed-case words and words with digits are
   checked there;
 - a number written in other words ("thirty", "a million"), or in words of a
-  language other than English, Portuguese and Spanish.
+  language other than English, Portuguese and Spanish;
+- a number word joined by a hyphen to a word other than a unit of time or
+  another number ("a twelve-bed unit"), which reads as an adjective like
+  "two-factor".
 
 Citations, Claude's instructions and the code-rendered facts reduce these
 risks; they do not remove them. The rewritten marks show you which lines to
