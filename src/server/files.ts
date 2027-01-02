@@ -76,16 +76,6 @@ export function createFileStore(
       await fs.rm(path.join(pendingDir, key), { force: true });
     },
 
-    async readPending(key: string): Promise<Uint8Array> {
-      check(key, PENDING_KEY);
-      try {
-        return new Uint8Array(await fs.readFile(path.join(pendingDir, key)));
-      } catch (error) {
-        if (hasCode(error, "ENOENT")) throw new AppError("invalid_input");
-        throw error;
-      }
-    },
-
     /** Whether `key` is well formed and names a file waiting in pending/. */
     async hasPending(key: string): Promise<boolean> {
       if (!PENDING_KEY.test(key)) return false;

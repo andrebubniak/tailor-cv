@@ -44,7 +44,7 @@ const plant = async (file: string) => {
   await fs.writeFile(file, "planted");
 };
 
-describe("savePending and readPending", () => {
+describe("savePending", () => {
   it.each(["pdf", "docx"] as const)(
     "stores a %s under pending/ with a random name",
     async (kind) => {
@@ -53,32 +53,8 @@ describe("savePending and readPending", () => {
       expect(key).toMatch(PENDING_KEY);
       expect(key.endsWith(`.${kind}`)).toBe(true);
       expect(await text(pendingPath(key))).toBe("Jane Example");
-      expect(await store.readPending(key)).toEqual(bytes("Jane Example"));
     },
   );
-
-  it.each([
-    "../../.env",
-    `../${MISSING_KEY}`,
-    `pending/${MISSING_KEY}`,
-    MISSING_KEY.replace(".pdf", ".txt"),
-  ])("refuses the key %j, even with a file there", async (key) => {
-    const target = path.resolve(root, "pending", key);
-    await plant(target);
-
-    await expect(store.readPending(key)).rejects.toMatchObject(invalidInput);
-    expect(await text(target)).toBe("planted");
-  });
-
-  it("refuses an empty key", async () => {
-    await expect(store.readPending("")).rejects.toMatchObject(invalidInput);
-  });
-
-  it("refuses a well-formed key with no file", async () => {
-    await expect(store.readPending(MISSING_KEY)).rejects.toMatchObject(
-      invalidInput,
-    );
-  });
 });
 
 describe("removePending", () => {
@@ -94,18 +70,19 @@ describe("removePending", () => {
     await expect(store.removePending(key)).resolves.toBeUndefined();
   });
 
-  it.each(["../../.env", `../${MISSING_KEY}`, ""])(
-    "refuses the key %j, even with a file there",
-    async (key) => {
-      const target = path.resolve(root, "pending", key);
-      if (key !== "") await plant(target);
+  it.each([
+    "../../.env",
+    `../${MISSING_KEY}`,
+    `pending/${MISSING_KEY}`,
+    MISSING_KEY.replace(".pdf", ".txt"),
+    "",
+  ])("refuses the key %j, even with a file there", async (key) => {
+    const target = path.resolve(root, "pending", key);
+    if (key !== "") await plant(target);
 
-      await expect(store.removePending(key)).rejects.toMatchObject(
-        invalidInput,
-      );
-      if (key !== "") expect(await text(target)).toBe("planted");
-    },
-  );
+    await expect(store.removePending(key)).rejects.toMatchObject(invalidInput);
+    if (key !== "") expect(await text(target)).toBe("planted");
+  });
 });
 
 describe("hasPending", () => {

@@ -17,7 +17,7 @@ import { extractNames } from "./names";
 import {
   checkTraceability,
   cvTexts,
-  sourceTexts,
+  indexSources,
   type Violation,
 } from "./traceability";
 
@@ -663,7 +663,11 @@ describe("cvTexts", () => {
   });
 });
 
-describe("sourceTexts", () => {
+// The profile texts that `id` covers, or undefined when the profile has no such id.
+const sourceTexts = (profile: ProfileContent, id: string) =>
+  indexSources(profile).get(id)?.texts;
+
+describe("indexSources", () => {
   it("maps each id kind to the text it covers", () => {
     expect(sourceTexts(jane, "s1")).toEqual([
       "Frontend developer with 3 years of experience building React and TypeScript apps.",

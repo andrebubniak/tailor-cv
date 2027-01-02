@@ -191,14 +191,6 @@ export function indexSources(profile: ProfileContent): Map<string, Source> {
   return sources;
 }
 
-/** The profile texts that `id` covers, or undefined when the profile has no such id. */
-export function sourceTexts(
-  profile: ProfileContent,
-  id: string,
-): string[] | undefined {
-  return indexSources(profile).get(id)?.texts;
-}
-
 export function checkTraceability(
   profile: ProfileContent,
   gen: Generation,
